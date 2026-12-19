@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Agent Charlie — Learn",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Organize lecture notes and selected files in a local side panel and export a Markdown draft.",
   "minimum_chrome_version": "116",
   "permissions": ["sidePanel"],

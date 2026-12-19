@@ -14,6 +14,7 @@ main > * { flex-shrink: 0; min-width: 0; }
 fieldset { min-width: 0; }
 html { scroll-padding-bottom: 125px; }
 html:has(.warning) { scroll-padding-bottom: 245px; }
+html:has(.recovery) { scroll-padding-bottom: 40dvh; }
 header { font-size: 18px; }
 .brand { background: #54eaff; color: #082342; padding: 7px; border-radius: 10px; }
 header span:last-child, small, button { color: var(--cyan); }
@@ -91,3 +92,7 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
 footer, footer button { font-size: 12px; }
 footer button { color: #c5d7ec; }
 [role=alert] { color: #ffbdac; margin-top: 12px; }
+.sync { font-size: 12px; margin-bottom: 3px; }
+.recovery { padding-left: 10px; border-left: 3px solid #ffbdac; margin-bottom: 8px; }
+.recovery button, .recovery p { font-size: 13px; }
+.dock { max-height: 65dvh; overflow: auto; padding-inline: 3px; margin-inline: -3px; }

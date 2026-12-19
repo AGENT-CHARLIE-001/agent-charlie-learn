@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+﻿import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises'
@@ -68,6 +68,39 @@ try {
   const field = (name) => page.getByRole('textbox', { name, exact: true })
   const click = (name) => button(name).click()
   const accept = () => page.once('dialog', (d) => d.accept())
+  const api = async (action, body = {}) => {
+    const response = await context.request.post('http://127.0.0.1:8765/' + action, {
+      data: body,
+      headers: { origin: 'chrome-extension://' + id, 'X-Charlie': 'library-v1' },
+    })
+    assert.equal(response.status(), 200)
+    return response.json()
+  }
+  // Lose only the caller's response. SQLite must have committed before the simulated timeout.
+  const loseResponse = async (action, intervene = false) =>
+    page.evaluate(
+      ({ action, intervene }) => {
+        const original = window.fetch
+        window.fetch = async (url, init) => {
+          const result = await original(url, init)
+          if (String(url).endsWith('/' + action) && result.ok) {
+            window.fetch = original
+            if (intervene) {
+              const { id, version } = await result.json()
+              const { session } = JSON.parse(init.body)
+              session.draft = 'Intervening edit'
+              await original(url, {
+                ...init,
+                body: JSON.stringify({ session, replace: { id, version } }),
+              })
+            }
+            throw new TypeError('Lost response')
+          }
+          return result
+        }
+      },
+      { action, intervene },
+    )
   await page.goto(new URL('index.html', worker.url()).href)
   for (const name of ['Course', 'Section', 'Lecture']) await field(name).fill(lesson[name.toLowerCase()])
   await field('Lecture URL').fill(lesson.url)
@@ -85,7 +118,7 @@ try {
   await draft.fill(edited)
   await click('Library')
   await click('Save to library')
-  await page.getByText('Saved to SQLite').waitFor()
+  await page.getByText('Saved to SQLite', { exact: true }).waitFor()
   assert.equal(await button('Open lecture').count(), 1)
   await mkdir(join(base, 'test-output'), { recursive: true })
   await page.screenshot({ path: join(base, 'test-output/library.png') })
@@ -101,9 +134,9 @@ try {
   await click('Clear session')
   await field('Course').waitFor()
   await field('Course').fill('Other course')
-  const reset = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key)
+  const reset = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
   console.log('T02 fresh session outdated:', reset.outdated)
-  for (const name of ['Section','Lecture']) await field(name).fill('A')
+  for (const name of ['Section', 'Lecture']) await field(name).fill('A')
   await field('Lecture URL').fill('https://example.invalid/a')
   await click('Start session')
   await field('Personal notes').fill('Only in A')
@@ -112,21 +145,39 @@ try {
   const a = await draft.inputValue()
   await start(id)
   await click('Library')
-  page.once('dialog', d=>d.dismiss())
+  page.once('dialog', (d) => d.dismiss())
   await click('Open lecture')
   await click('Close library')
   assert.equal(await draft.inputValue(), a)
   await click('Library')
   accept()
   await click('Open lecture')
-  await page.getByRole('dialog').waitFor({state:'hidden'})
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
   assert.equal(await draft.inputValue(), edited)
   await page.reload()
   assert.equal(await draft.inputValue(), edited)
-  const restored = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key)
+  const restored = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
   console.log('T01 restored session outdated:', restored.outdated)
-  assert.deepEqual([reset.outdated,restored.outdated],[false,false])
+  assert.deepEqual([reset.outdated, restored.outdated], [false, false])
   assert.ok(!reset.base && !reset.draft && !reset.files.length && !reset.notes[0].body)
+  await click('Library')
+  accept()
+  await click('Save to library')
+  await page.getByText('Saved to SQLite', { exact: true }).waitFor()
+  const [first] = await api('list')
+  assert.equal(first.version, 1)
+  assert.equal((await api('list')).length, 1)
+  await click('Close library')
+  // Corrupt only the temporary profile. Reset must leave the database accessible.
+  await page.evaluate((k) => localStorage.setItem(k, '{broken-json'), key)
+  await page.reload()
+  accept()
+  await click('Reset session')
+  await field('Course').waitFor()
+  await click('Library')
+  await click('Open lecture')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await draft.inputValue(), edited)
   await click('Back')
   await page.getByRole('img', { name: 'ports.svg' }).evaluate((img) => img.decode())
   await click('Resume draft')
@@ -135,14 +186,93 @@ try {
   page.once('dialog', (d) => d.dismiss())
   await click('Save to library')
   await page.getByText(/UTC · v1/).waitFor()
+  const b = await api('open', { id: first.id })
+  const external = await api('save', {
+    session: { ...b.session, draft: 'External v2' },
+    replace: { id: first.id, version: 1 },
+  })
+  assert.equal(external.version, 2)
+  await click('Refresh library')
+  await page.getByText(/Library conflict/).waitFor()
+  await click('Compare copies')
+  await page.getByText(/Copies differ/).waitFor()
+  const backup = page.waitForEvent('download')
+  await click('Download browser copy')
+  const recovered = JSON.parse(await readFile(await (await backup).path(), 'utf8'))
+  assert.equal(recovered.draft, edited + '!')
+  assert.equal(recovered.base.version, 1)
+  assert.equal(await page.getByText(/PowerShell/).count(), 0)
+  await page.screenshot({ path: join(base, 'test-output/conflict.png') })
+  await click('Close library')
+  await page.reload()
+  assert.equal(await draft.inputValue(), edited + '!')
+  assert.equal(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).base.version, key), 1)
+  await click('Library')
+  await page.getByText(/Library conflict/).waitFor()
+  assert.equal((await api('open', { id: first.id })).session.draft, 'External v2')
+  accept()
+  await click('Open lecture')
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  assert.equal(await draft.inputValue(), 'External v2')
+  await draft.fill('Replacement v3')
+  await click('Library')
+  await loseResponse('save')
   accept()
   await click('Save to library')
-  await page.getByText(/UTC · v2/).waitFor()
+  await page.getByText('Save verified after a lost response.').waitFor()
+  await page.screenshot({ path: join(base, 'test-output/reconciled.png') })
+  assert.equal((await api('list'))[0].version, 3)
   assert.equal(await button('Open lecture').count(), 1)
+  await click('Close library')
+  await draft.fill('Local v4')
+  await click('Library')
+  await loseResponse('save', true)
+  accept()
+  await click('Save to library')
+  await page.getByText(/Save unconfirmed/).waitFor()
+  await page.getByText(/Library conflict/).waitFor()
+  assert.equal((await api('open', { id: first.id })).session.draft, 'Intervening edit')
+  assert.equal(await draft.inputValue(), 'Local v4')
+  await loseResponse('delete')
   accept()
   await click('Delete ' + lesson.lecture)
-  await page.getByText('Library copy deleted').waitFor()
+  await page.getByText('Deletion verified after a lost response.').waitFor()
   assert.equal(await button('Open lecture').count(), 0)
+  await page.getByText(/The library copy was deleted/).waitFor()
+  await loseResponse('save')
+  accept()
+  await click('Save as new lecture')
+  await page.getByText('Save verified after a lost response.').waitFor()
+  assert.equal((await api('list')).length, 1)
+  assert.equal((await api('list'))[0].version, 1)
+  await click('Close library')
+  const variant = lesson.url + '?chapter=2#one'
+  await api('save', { session: { ...b.session, url: variant } })
+  for (let index = 0; index < 3; index++) await click('Back')
+  await field('Lecture URL').fill(variant)
+  await click('Start session')
+  await click('Preview inputs')
+  accept()
+  await click('Create draft')
+  await click('Library')
+  await page.getByText(/This URL is already saved/).waitFor()
+  assert.equal(await button('Open lecture').count(), 2)
+  assert.equal(await button('Save to library').count(), 0)
+  await click('Close library')
+  accept()
+  await click('Clear session')
+  const large = { ...b.session, url: lesson.url + '#large', draft: 'x'.repeat(1450000) }
+  await page.evaluate(({ key, large }) => localStorage.setItem(key, JSON.stringify(large)), {
+    key,
+    large,
+  })
+  await page.reload()
+  await click('Library')
+  await button('Save to library').waitFor()
+  const before = performance.now()
+  await click('Save to library')
+  await page.getByText('Saved to SQLite', { exact: true }).waitFor()
+  console.log('1.45M-character draft save via UI (ms):', Math.round(performance.now() - before))
   assert.deepEqual(errors, [])
   console.log('PASS Chrome / FastAPI / SQLite', context.browser().version(), new Date().toISOString())
 } finally {

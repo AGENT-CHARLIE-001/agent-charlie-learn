@@ -17,15 +17,20 @@ import {
   X,
 } from 'lucide-react'
 import {
-  blank,
+  freshSession,
+  isEmpty,
+  edit,
+  rebuild,
+  undo,
+  recoveryJSON,
   download,
   key,
-  markdown,
   restore,
   save,
   selectFiles,
   type Session,
 } from '../services/session'
+import { limits, validateUrl } from '../services/limits'
 import '../styles/panel.css'
 
 const titles = ['New session', 'Capture notes', 'Review inputs', 'Your draft']
@@ -36,8 +41,8 @@ const fields = [
   ['url', 'Lecture URL', 'https://…', Link2],
 ] as const
 
-function Panel() {
-  const [s, set] = useState(restore)
+function Panel({ initial }: { initial: Session }) {
+  const [s, set] = useState(initial)
   const [busy, loading] = useState(false)
   const [error, warn] = useState('')
   const [saved, mark] = useState(true)
@@ -60,21 +65,24 @@ function Panel() {
     window.scrollTo(0, 0)
   }, [step])
 
-  function update(patch: Partial<Session>) {
+  function commit(next: Session, requireBackup = false) {
     if (changed.current) return
-    const inputsChanged = [...fields.map(([name]) => name), 'files', 'notes'].some(
-      (name) => name in patch,
-    )
-    const next = patch === blank ? blank : { ...s, ...patch }
-    if (inputsChanged && s.draft) next.outdated = true
-    set(next)
     warn('')
     try {
       save(next)
       mark(true)
     } catch {
       mark(false)
+      if (requireBackup) {
+        warn('Could not store the backup. Your draft is unchanged. Download it before trying again.')
+        return
+      }
     }
+    set(next)
+  }
+
+  function update(patch: Partial<ReturnType<typeof freshSession>>) {
+    commit(edit(s, patch))
   }
 
   async function attach(files: File[]) {
@@ -99,6 +107,20 @@ function Panel() {
 
   function proceed() {
     if (step === 0 && fields.some(([key]) => !s[key].trim())) return warn('Complete all four fields.')
+    if (step === 0) {
+      try {
+        validateUrl(s.url)
+      } catch (e) {
+        return warn((e as Error).message)
+      }
+      if ([s.course, s.section, s.lecture].some((text) => Array.from(text).length > limits.title))
+        return warn('Shorten each title to 160 characters or fewer.')
+    }
+    if (
+      step === 1 &&
+      (s.notes.length > limits.notes || s.notes.some((n) => Array.from(n.body).length > limits.body))
+    )
+      return warn('Use up to 500 notes with 20,000 characters each.')
     if (step === 1 && s.notes.some((n) => n.time && !n.body.trim()))
       return warn('Add a note for each timestamp.')
     if (step === 1 && !s.notes.some((n) => n.body.trim()) && !s.files.length)
@@ -106,8 +128,12 @@ function Panel() {
     if (step === 2) {
       if (!s.notes.some((n) => n.body.trim()) && !s.files.length)
         return warn('Go back and add a note or file.')
-      if (s.draft && !confirm('Replace your draft with these inputs? Manual edits will be lost.')) return
-      update({ step: 3, draft: markdown(s), outdated: false })
+      if (
+        s.draft &&
+        !confirm('Rebuild from these inputs? The current draft becomes your one browser backup.')
+      )
+        return
+      commit(rebuild(s), Boolean(s.draft))
     } else if (step === 3) exportDraft()
     else update({ step: step + 1 })
   }
@@ -119,7 +145,7 @@ function Panel() {
           <BookOpen size={20} />
         </span>
         <strong>Charlie</strong>
-        <Library session={s} disabled={busy || stale} onOpen={update} />
+        <Library session={s} disabled={busy || stale} onOpen={(session) => commit(session)} />
         <span className="ml-auto flex items-center gap-1 text-xs">
           <LockKeyhole size={12} /> Local only
         </span>
@@ -154,12 +180,10 @@ function Panel() {
       {stale && (
         <section role="alert">
           This session changed in another window. Copy any unsaved work before reloading.
+          <button onClick={() => download(recoveryJSON(s), true)}>Download recovery JSON</button>
           {s.draft && <button onClick={exportDraft}>Export this copy</button>}
           <button onClick={() => location.reload()}>Reload session</button>
         </section>
-      )}
-      {!saved && (
-        <p role="alert">Local save failed. Export your work before closing. Try removing a file.</p>
       )}
       <form
         id="session"
@@ -178,11 +202,22 @@ function Panel() {
                   <input
                     required
                     type={key === 'url' ? 'url' : 'text'}
-                    maxLength={key === 'url' ? 2048 : 160}
                     pattern={key === 'url' ? 'https?://.+' : undefined}
                     placeholder={hint}
                     value={s[key]}
-                    onChange={(e) => update({ [key]: e.target.value })}
+                    onChange={(e) => {
+                      const value = e.target.value
+                      if (key === 'url' && value.includes('@')) {
+                        try {
+                          const parsed = new URL(value)
+                          if (parsed.username || parsed.password)
+                            return warn('Remove the username and password from the lecture URL.')
+                        } catch {
+                          // Partial URLs are validated when the user starts the session.
+                        }
+                      }
+                      update({ [key]: value })
+                    }}
                   />
                 </span>
               </label>
@@ -221,7 +256,6 @@ function Panel() {
                       Personal notes
                       <textarea
                         rows={4}
-                        maxLength={20000}
                         placeholder="What clicked? What’s still unclear?"
                         required={!!note.time}
                         value={note.body}
@@ -233,7 +267,11 @@ function Panel() {
               })}
               <button
                 type="button"
-                onClick={() => update({ notes: [...s.notes, { time: '', body: '' }] })}
+                onClick={() =>
+                  s.notes.length >= limits.notes
+                    ? warn('The limit is 500 notes. Edit an existing note.')
+                    : update({ notes: [...s.notes, { time: '', body: '' }] })
+                }
               >
                 <Plus /> Add note
               </button>
@@ -304,11 +342,35 @@ function Panel() {
               />
             </label>
           )}
+          {step === 3 && s.previous && (
+            <button
+              type="button"
+              onClick={() => {
+                if (confirm('Restore the previous draft? Your current text becomes the backup.'))
+                  commit(undo(s), true)
+              }}
+            >
+              Restore previous draft
+            </button>
+          )}
         </fieldset>
       </form>
       {!stale && (
         <div className="dock">
-          {error && <p role="alert">{error}</p>}
+          {!saved && (
+            <div className="recovery" role="alert">
+              <strong>Chrome could not save this session.</strong>
+              <p>{error || 'Keep this panel open. Retry or download your work now.'}</p>
+              <div className="flex flex-wrap justify-between">
+                <button onClick={() => commit(s)}>Retry save</button>
+                <button onClick={() => download(recoveryJSON(s), true)}>Download recovery JSON</button>
+              </div>
+            </div>
+          )}
+          {saved && error && <p role="alert">{error}</p>}
+          {step === 3 && s.draft.length > limits.draft && Array.from(s.draft).length > limits.draft && (
+            <p role="alert">Shorten the draft to 1,500,000 characters before saving to SQLite.</p>
+          )}
           {s.outdated && s.draft && (
             <div className="warning" role="status">
               <strong>Inputs changed</strong>
@@ -328,7 +390,7 @@ function Panel() {
             <span role="status" className={saved ? 'saved' : 'unsaved'}>
               {saved ? (
                 <>
-                  <Check /> {s === blank ? 'Autosave on' : 'Saved in Chrome'}
+                  <Check /> {isEmpty(s) ? 'Autosave on' : 'Saved in Chrome'}
                 </>
               ) : (
                 'Unsaved changes'
@@ -347,14 +409,66 @@ function Panel() {
                     'Clear this browser session, including files and draft? Saved library copies will remain.',
                   )
                 )
-                  update(blank)
+                  commit(freshSession(), true)
               }}
             >
               Clear session
             </button>
           </footer>
+          {s.draft && (
+            <p className="sync">
+              {s.base && !s.dirty && s.base.url === s.url
+                ? 'Last synced with SQLite · v' + s.base.version
+                : 'Not saved to SQLite'}
+            </p>
+          )}
         </div>
       )}
+    </main>
+  )
+}
+
+function DamagedSession() {
+  const [error, setError] = useState('')
+  const [original] = useState(() => {
+    try {
+      return localStorage.getItem(key)
+    } catch {
+      return null
+    }
+  })
+  function reset() {
+    if (
+      !confirm(
+        'Reset this unreadable browser session? Download the original first. SQLite copies are separate.',
+      )
+    )
+      return
+    try {
+      if (localStorage.getItem(key) !== original)
+        return setError('The session changed in another window. Retry before resetting.')
+      localStorage.removeItem(key)
+      location.reload()
+    } catch {
+      setError('Reset failed. Check browser storage access.')
+    }
+  }
+  return (
+    <main>
+      <small>CHARLIE / RECOVERY</small>
+      <h1>Session unavailable</h1>
+      <p role="alert">
+        {error || 'Chrome could not read the active session. Your SQLite library is separate.'}
+      </p>
+      <section>
+        <p>Download the original data before resetting. The file may need repair. Keep it private.</p>
+        {original !== null && (
+          <button onClick={() => download(original, true)}>Download recovery JSON</button>
+        )}
+        <button onClick={() => location.reload()}>Retry load</button>
+        {original !== null && <button onClick={reset}>Reset session</button>}
+      </section>
+      <p>After a reset, open Library to recover saved lectures.</p>
     </main>
   )
 }
@@ -365,16 +479,17 @@ class LocalPanel extends Component<{ children: React.ReactNode }> {
     return { failed: true }
   }
   render() {
-    return this.state.failed ? (
-      <main role="alert">Cannot read the local session. Reopen the panel or check browser storage.</main>
-    ) : (
-      this.props.children
-    )
+    return this.state.failed ? <DamagedSession /> : this.props.children
   }
 }
 
-createRoot(document.getElementById('root')!).render(
-  <LocalPanel>
-    <Panel />
-  </LocalPanel>,
-)
+function start() {
+  try {
+    return <Panel initial={restore()} />
+  } catch {
+    // JSON parser messages can contain private lecture text. Do not log the exception.
+    return <DamagedSession />
+  }
+}
+
+createRoot(document.getElementById('root')!).render(<LocalPanel>{start()}</LocalPanel>)

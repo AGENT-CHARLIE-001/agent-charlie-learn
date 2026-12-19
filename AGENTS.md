@@ -4,9 +4,9 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI · `test/docker-feasibility` · local only, based on `chore/project-structure`. See [findings](docs/research.md) and the [synthetic Docker draft](tests/fixtures/docker/draft.md). Added a diagram, code, manual input plan, permission and provider research, and an offline Python harness. Five checks passed covering draft assembly, loopback HTTP, SQLite recovery before and after simulated page creation, and conflicting notes.
+Codex CLI · `feature/manual-sidepanel` · local only, based on `test/docker-feasibility`. Built the offline manual lecture flow with timestamped notes, file preview, one autosaved session and editable Markdown export. See [load instructions](README.md), [QA](docs/qa-report.md) and [feasibility findings](docs/research.md).
 
-Docker CLI unavailable. Chrome, hosted analysis, quota queuing and live Notion publishing remain untested. The explanation is prepared and the simulated destination has immediate visibility. Next validate manual input in Chrome. Confirm a free provider and test destination with Charlie before live checks.
+Build, isolated Chrome for Testing 161 extension journey, panel context check and five Python checks passed. Static heuristic flagged anonymous functions in the bundle. Next verify toolbar opening and reopen behavior in installed Chrome. Backend integration, Docker execution, hosted analysis, quota queuing and live Notion remain untested. Confirm a free provider and test destination with Charlie before live checks.
 
 ## Decisions
 

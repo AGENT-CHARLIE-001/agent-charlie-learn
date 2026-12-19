@@ -1,8 +1,29 @@
 # Agent Charlie — Learn
 
-A planned Chrome side panel for turning selected lecture materials into editable, sourced notes for Notion.
+Charlie is an offline Chrome side panel for collecting lecture notes and exporting editable Markdown. AI, automated research, the backend and Notion publishing are future work. See [AGENTS.md](AGENTS.md) for the current handoff.
 
-This scaffold has no runnable side panel or backend yet. See [AGENTS.md](AGENTS.md) for decisions and the current handoff.
+## Run on Windows
+
+Use Node.js 24 and Chrome 116 or newer. From the repository root in PowerShell run the following commands.
+
+```powershell
+Set-Location extension
+npm.cmd ci
+npm.cmd run build
+```
+
+1. Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and select **extension/dist**. Reload the extension here after rebuilding.
+2. Click **Agent Charlie — Learn** in the Extensions menu. Pin it for daily use.
+3. Enter the four fields from the [Docker lesson](tests/fixtures/docker/lesson.json). Start the session, add a timestamp and note, and choose `server.py`, `Dockerfile` and `ports.svg` from that directory.
+4. Preview the selection, create a draft, edit it and export Markdown. To change inputs, go back. Resume keeps previous draft edits. Creating a fresh draft requires confirmation when replacing existing text.
+
+One session is shared across tabs. Text, notes and image previews autosave in the extension's local storage in this browser profile. PDF selection stores only the name and size. Export includes code and text, with filename references for images and PDFs. Keep original files. Export before clearing a session, switching to a new lecture or uninstalling. Use only permitted material and avoid secrets in URLs or attachments.
+
+## Test
+
+From `extension/`, run `npx.cmd playwright install chromium --no-shell` once, then `npm.cmd test`. The test builds the extension and uses a temporary Chromium profile. Screenshots go to ignored `test-output/`. See [QA results](docs/qa-report.md) for scope and limitations.
+
+## Project layout
 
 | Path | Purpose |
 | --- | --- |

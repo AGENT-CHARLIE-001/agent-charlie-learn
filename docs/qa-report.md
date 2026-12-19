@@ -1,3 +1,48 @@
+# Phase 3.1 · Reliability and recovery
+
+20 December 2026 IST · Windows · v0.3.1 · [review baseline](reviews/phase-3-review.md) · [checklist](tasks/phase-3-1.md). Synthetic Docker fixtures, temporary browser profiles and a temporary SQLite file only. The manifest diff changes only the version. No provider, course access, cloud sync or Notion calls.
+
+## Verification
+
+| Directory | Command | Final result |
+| --- | --- | --- |
+| backend | `.venv/Scripts/python.exe -m pip check` and `-m pip freeze` | No broken requirements. Python 3.12.2, FastAPI 0.168.3, Pydantic 2.14.4, uvicorn 0.58.0 and httpx 0.29.0 matched the pins. |
+| backend | `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` | 12 passed, including 7 library tests and 5 earlier feasibility tests. |
+| extension | `npm.cmd ls --depth=0` and `npm.cmd test` | Dependencies present. TypeScript and Vite production build, 6 session tests, 1 limits suite, offline extension and recovery journeys passed. |
+| extension | `npm.cmd run test:library` | Production rebuild and live FastAPI/SQLite journey passed with Chrome for Testing 161.0.8219.4. Playwright 1.66.1, Node 24.12.0, Vite 8.4.4. |
+
+The final browser runs ended at 19:18:27, 19:18:38 and 19:18:54 UTC on 19 December (20 December locally). The original browser test needed a wait for the load dialog to close before comparing drafts. A status assertion was narrowed to exact text to distinguish saved and unsaved labels.
+
+## Evidence by task
+
+| Task | Observed result |
+| --- | --- |
+| T01–02 | The regression on v0.3.0 reported `[true,true]` for reset and restored outdated flags instead of `[false,false]`. The same scenarios now pass. Cancel kept populated A, accept opened B, reload kept B and resave left one v1. Clear and re-enter without reload removed files, notes, draft and base. Unit tests mutate independent defaults. |
+| T03 | Cancelling rebuild left the session unchanged. A failed backup stopped replacement. After a successful rebuild, reload and full browser restart, restore returned the exact manual text including its trailing newline and flagged changed inputs. The backup is browser-only and scoped to the active session. |
+| T04 | A test override repeatedly threw QuotaExceededError on session writes. Retry after restoring storage succeeded. Downloads were checked before and after draft creation, including code, image data and PDF metadata. The Markdown download still matched the edit. |
+| T05 | A second client wrote v2 while the panel edited v1. Refresh and reload retained the v1 base, exposed the conflict, and preserved both texts. The downloadable browser copy retained v1. Explicit open resolved to v2. Changed URLs colliding with existing rows could not replace them. Deleted rows required explicit recreation. |
+| T06 | The browser harness discarded successful HTTP responses after real database commits. Create, replace and delete were verified by rereading. Replacement advanced once to v3. An intervening edit left SQLite and the browser divergent with a visible warning. No automatic write replay. Python also checks stale IDs and duplicate retries. |
+| T07 | Malformed JSON and a null note produced recovery UI. Downloads matched original strings, no synthetic marker appeared in console messages, cancelling reset retained storage, and confirmed reset allowed a saved SQLite record to reopen. |
+| T08–09 | Boundary and over-limit tests cover titles, URL, timestamp, note count/body, draft, attachments and serialized UTF-8 requests including 4,500,000 bytes. Exact, query and fragment URLs stayed distinct. The backend read a legacy snapshot without rewriting it. |
+| T10–11 | Verified page reload, separate server process restart, and a full Chrome for Testing close/relaunch with the same temporary profile. A separate native panel API probe at 360 × 676 kept a note across tab switch and panel close/reopen. Automated journeys used the packaged extension URL. Enter activation, Escape and focus return on the viewer, confirmation cancellation and horizontal overflow at 280 px passed. Chrome save status and SQLite status are separate. |
+| T12 | With a padded synthetic SVG and a 1,267,085-byte serialized session, 30 input events through synchronous localStorage completion took 9.5 ms median, 11.9 ms p95 and 13.6 ms maximum. One 1,450,000-character draft took 262 ms from Save click through visible SQLite confirmation. These are local samples, not service guarantees. Storage remains synchronous. |
+
+## Screenshots
+
+| Storage failure before drafting | Unreadable storage |
+| --- | --- |
+| ![Unsaved edits](phase-3-1/recovery-unsaved.png) | ![Recovery options](phase-3-1/recovery-reset.png) |
+| ![Rebuilt draft](phase-3-1/recovery-rebuilt.png) | ![Recovered draft](phase-3-1/recovery-restored.png) |
+| ![Concurrent edit](phase-3-1/conflict.png) | ![Verified lost response](phase-3-1/reconciled.png) |
+
+[Native panel draft](phase-3-1/native-draft.png). Full-page captures can show sticky controls over scrolled content.
+
+## Outstanding checks
+
+The unmodified extension builder command `py check_extension.py extension/dist` exited **1** for `assets/index-DkTbO_Y_.js` (SHA-256 `FE454CA218683D458D63965CBAFF2C3842700FCA08485F28D803B2845E1B6B02`). Running the checker's four REMOTE_PATTERNS on that file gave 0, 0, 298, 0. All 298 hits were lowercase `function(`. The same third expression with case sensitivity returned zero. The worker returned zero for all four. This is a heuristic false positive, not a passing static check. No rule was disabled.
+
+Vite reported Lucide client directives and Starlette warned about the httpx test client. Physical toolbar clicks and permission prompts in installed Chrome remain unverified. The tests used isolated Chrome for Testing, without installing into a personal profile. No screen-reader assessment, hard power loss, Docker container execution or real provider and publication tests. Recovery JSON is a local download, with no automatic reimport.
+
 # Phase 3 · Local library
 
 Windows · 2026-12-19 17:21 UTC · Python 3.12.2 · Chrome for Testing 161.0.8219.4 · 0.3.0. Production JavaScript SHA-256 `6056D540036511AA25AC74187E7B7EE660E8C4013016C8CFB81E1A8FD2E23C70`.

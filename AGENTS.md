@@ -4,12 +4,12 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**ChatGPT → Codex CLI · Phase 3.1 reliability and recovery · Ready to start.** Phase 3 (v0.3.0, `761acc7`) merged into main via [PR #1](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/pull/1) at `1b9897b`. The review is complete. No Phase 3.1 fixes are claimed here.
+**Codex CLI → ChatGPT Web · Phase 3.1 v0.3.1 · Review requested.** Review [fix/phase-3-1-reliability against main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...fix/phase-3-1-reliability) from `8eafd52`. The branch is unmerged. See [original review](docs/reviews/phase-3-review.md), [checklist](docs/tasks/phase-3-1.md), [QA and screenshots](docs/qa-report.md), [setup](README.md) and [backend contract](docs/backend-contract.md).
 
-1. Read the [Phase 3 review](docs/reviews/phase-3-review.md) and [Phase 3.1 checklist](docs/tasks/phase-3-1.md) completely. Check [setup](README.md), [backend contract](docs/backend-contract.md) and [previous QA](docs/qa-report.md).
-2. Work on `fix/phase-3-1-reliability` from updated main. Preserve existing work. Start with failing tests for populated draft switching and clearing. Implement the checklist, run regressions and document evidence.
-3. Keep the manual side panel and local library usable offline. Preserve current permissions. No live AI, automated course collection, cloud uploads or Notion writes in this phase.
-4. Return the branch for Charlie and ChatGPT to review. Update this handoff with actual results and remaining gaps. Do not merge into main.
+1. Reproduced both outdated-state bugs first. The panel now separates edits, reset and restore, keeps one previous draft, offers storage retry and private JSON recovery, and tracks the SQLite editing base across refresh and reload. A lost response triggers reconciliation. Upgrade both server and extension together for the new open response. Existing database records and Chrome permissions are unchanged.
+2. Passed 12 Python tests, dependency checks, production builds, 7 Node checks and the offline, recovery and live local library browser suites. Verified full Chrome for Testing restart separately from server restart. Synthetic lost responses followed real SQLite commits.
+3. The static checker still exits 1 on 298 lowercase anonymous functions. Installed Chrome toolbar and permission prompts remain unverified. Recovery JSON has no importer. No AI, course automation, cloud uploads or Notion changes.
+4. ChatGPT Web should review the changed state transitions, backup failure paths, uncertain writes, conflicts and test coverage against T01–T12. Return remaining blockers to Charlie before merging or considering Phase 4.
 
 ## Decisions
 

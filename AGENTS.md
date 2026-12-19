@@ -4,7 +4,7 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI → ChatGPT Web · **Review requested** · [feature/local-drafts compared with main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...feature/local-drafts). Review the full branch from baseline `08fbb9c` through implementation `7160590` and this handoff. The branch is unmerged. Reading only main will miss the implementation.
+Codex CLI → ChatGPT Web · **Review requested** · [feature/local-drafts compared with main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...feature/local-drafts). Review the full branch from baseline `08fbb9c` through version 0.3.0 and this handoff. The branch is unmerged. Reading only main will miss the implementation. The GitHub connector assigns new commit IDs, so historical references such as `f88b5fe` in the panel review refer to the original local history.
 
 Version 0.3.0 covers the [synthetic Docker feasibility check](docs/research.md), manual Chrome side panel, [interface review](docs/panel-review/README.md), draft protection, Markdown export and an optional [FastAPI and SQLite library](docs/backend-contract.md). Chrome autosaves one active session. Library snapshots require an explicit save and use the exact lecture URL as identity.
 

@@ -2,22 +2,20 @@
 
 Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before planning, editing or reviewing. The latest committed copy on GitHub is the shared baseline. Chat histories and local edits do not sync automatically.
 
-## Current handoff · 2026-12-19
+## Current handoff · 2026-12-20
 
-Codex CLI → ChatGPT Web · **Review requested** · [feature/local-drafts compared with main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...feature/local-drafts). Review the full branch from baseline `08fbb9c` through version 0.3.0 and this handoff. The branch is unmerged. Reading only main will miss the implementation. The GitHub connector assigns new commit IDs, so historical references such as `f88b5fe` in the panel review refer to the original local history.
+**ChatGPT → Codex CLI · Phase 3.1 reliability and recovery · Ready to start.** Phase 3 (v0.3.0, `761acc7`) merged into main via [PR #1](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/pull/1) at `1b9897b`. The review is complete. No Phase 3.1 fixes are claimed here.
 
-Version 0.3.0 covers the [synthetic Docker feasibility check](docs/research.md), manual Chrome side panel, [interface review](docs/panel-review/README.md), draft protection, Markdown export and an optional [FastAPI and SQLite library](docs/backend-contract.md). Chrome autosaves one active session. Library snapshots require an explicit save and use the exact lecture URL as identity.
-
-**Review request for ChatGPT Web.** Read the [setup](README.md), [test evidence](docs/qa-report.md) and full diff. Prioritize data loss or duplicate records during retries, stale draft handling, permissions, the single-user loopback trust boundary and gaps before AI integration. Report findings by severity with file and line references, reproduction steps and suggested tests. Separate blockers from optional improvements and recommend whether to proceed.
-
-Codex reran the production build, eight Python tests and both Chrome for Testing 161 suites successfully on 2026-12-19. The library test stopped and restarted a real local server using a temporary database. The static checker still flags lowercase anonymous functions. Installed Chrome permission prompts, toolbar clicks, full browser restart and Docker execution remain unverified. Hosted analysis, automated research, quota queuing and live Notion publishing are pending. The feasibility harness uses a prepared explanation and a simulated publisher.
-
-Next, Charlie reviews the findings with ChatGPT Web and prioritizes fixes for Codex. Verify the library in installed Chrome and confirm a free provider and Notion test destination before live checks.
+1. Read the [Phase 3 review](docs/reviews/phase-3-review.md) and [Phase 3.1 checklist](docs/tasks/phase-3-1.md) completely. Check [setup](README.md), [backend contract](docs/backend-contract.md) and [previous QA](docs/qa-report.md).
+2. Work on `fix/phase-3-1-reliability` from updated main. Preserve existing work. Start with failing tests for populated draft switching and clearing. Implement the checklist, run regressions and document evidence.
+3. Keep the manual side panel and local library usable offline. Preserve current permissions. No live AI, automated course collection, cloud uploads or Notion writes in this phase.
+4. Return the branch for Charlie and ChatGPT to review. Update this handoff with actual results and remaining gaps. Do not merge into main.
 
 ## Decisions
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-12-20 | Stabilize drafts, recovery and library conflicts before live AI. | Protect manual edits and ensure retries preserve data. Review proposed AI output before replacing a draft. |
 | 2026-12-19 | Set up the folder structure before the feasibility check. | Charlie requested the agreed layout first. This supersedes the previous task order only. |
 | 2026-12-19 | Build a Chrome side panel for Charlie's daily Udemy software engineering sessions. | Keep study and note taking together. |
 | 2026-12-19 | Automate permitted steps with user controls for inputs and publishing. | Minimize interruptions while respecting content permissions. |

@@ -4,12 +4,15 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Planning only. No extension, provider, or Notion integration has been tested. Next task for Codex is a one-lecture feasibility check. Use an invented Docker lesson, an original diagram and a sample code file. Identify which inputs require manual selection, check current provider limits and document the smallest Chrome permission set. Report gaps before expanding scope.
+Codex CLI · `chore/project-structure` · local only. Added the extension, backend, synthetic fixture and documentation directories, a minimal MV3 manifest, configuration placeholders and ignore rules. Static checks cover directory tracking, manifest JSON and ignore rules. No scaffold blockers. No application code or runtime tests yet, including Chrome, provider and Notion tests.
+
+Next task for Codex is a one-lecture feasibility check. Use an invented Docker lesson, an original diagram and a sample code file. Identify which inputs require manual selection, check current provider limits and document the smallest Chrome permission set. Report gaps before expanding scope.
 
 ## Decisions
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-12-19 | Set up the folder structure before the feasibility check. | Charlie requested the agreed layout first. This supersedes the previous task order only. |
 | 2026-12-19 | Build a Chrome side panel for Charlie's daily Udemy software engineering sessions. | Keep study and note taking together. |
 | 2026-12-19 | Automate permitted steps with user controls for inputs and publishing. | Minimize interruptions while respecting content permissions. |
 | 2026-12-19 | Start on Windows with a lightweight local backend and keep cloud deployment possible. | Avoid hosting costs during development. |

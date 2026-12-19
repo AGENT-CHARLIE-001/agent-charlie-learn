@@ -4,9 +4,9 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI · `chore/project-structure` · local only. Added the extension, backend, synthetic fixture and documentation directories, a minimal MV3 manifest, configuration placeholders and ignore rules. Static checks cover directory tracking, manifest JSON and ignore rules. No scaffold blockers. No application code or runtime tests yet, including Chrome, provider and Notion tests.
+Codex CLI · `test/docker-feasibility` · local only, based on `chore/project-structure`. See [findings](docs/research.md) and the [synthetic Docker draft](tests/fixtures/docker/draft.md). Added a diagram, code, manual input plan, permission and provider research, and an offline Python harness. Five checks passed covering draft assembly, loopback HTTP, SQLite recovery before and after simulated page creation, and conflicting notes.
 
-Next task for Codex is a one-lecture feasibility check. Use an invented Docker lesson, an original diagram and a sample code file. Identify which inputs require manual selection, check current provider limits and document the smallest Chrome permission set. Report gaps before expanding scope.
+Docker CLI unavailable. Chrome, hosted analysis, quota queuing and live Notion publishing remain untested. The explanation is prepared and the simulated destination has immediate visibility. Next validate manual input in Chrome. Confirm a free provider and test destination with Charlie before live checks.
 
 ## Decisions
 

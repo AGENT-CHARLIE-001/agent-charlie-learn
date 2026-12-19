@@ -1,4 +1,4 @@
-# Local lecture library · 0.3.0
+# Local lecture library · Phase 3.1
 
 One Windows user, one database and one allowed extension origin per server process. From the project root run the command displayed by **Library** when disconnected. It invokes `backend.app.main --extension-id <32 lowercase letters a–p>` with the project Python environment. No provider credentials, account, login or cloud services are involved.
 
@@ -13,15 +13,36 @@ These checks separate browser origins. The extension ID is public. Local program
 | Path | JSON body | Result |
 | --- | --- | --- |
 | /list | `{}` | All summaries, latest updates first |
-| /open | `{id}` | Complete saved session |
+| /open | `{id}` | `{id, version, session}` from a single SQLite read |
 | /save | `{session, replace?: {id, version}}` | Created or updated summary |
 | /delete | `{id, version}` | `{"deleted":true}` |
 
 Summaries include id, exact URL, version, UTC update time, course, section and lecture. A session contains those four lecture fields, timestamp/body notes, file entries (name, size, optional text or image data URL), nonempty Markdown draft, step 3 and outdated false. PDF bytes are excluded. The client stores no new library copy until the user chooses Save. An existing browser session needs confirmation before loading a saved record.
 
-An exact URL is unique. An identical save returns the existing summary. Different content requires confirmation in the UI and the current id and version in the write transaction. Concurrent updates or deletes return 409. After timeouts refresh before retrying because a write may have committed. A removed record cannot be updated with its old version. No background retries.
+The original URL is the unique key. For example, `https://example.invalid/lecture`, `https://example.invalid/lecture?t=68` and `https://example.invalid/lecture#part-1` are three separate records. Validation preserves the supplied string. No migration merges or rewrites URLs. Choose a stable URL without private parameters. A new URL requires a fresh save and cannot replace another record using the original ID.
 
-Limits are 4,500,000 request bytes, 500 notes of 20,000 characters each, 1,500,000 draft characters and six selected files totaling 1 MB. The overall request limit wins. There is no per-user rate quota. The client waits five seconds and SQLite waits up to two seconds for a lock. Errors use 403 for request boundary failures, 404 for missing records, 409 for conflicts, 413 for request size, 415 for content type, 422 for invalid data and 503 for database failures. Validation responses omit submitted values.
+## Revisions and recovery
+
+Upgrade the browser and server together. The expanded open response carries the editing base. Keep it through browser reloads and list refreshes. Only the session snapshot goes into SQLite. Browser recovery state and previous drafts stay in the browser.
+
+An identical create returns the existing summary. Replacing different content needs confirmation and the original ID and version checked inside the write transaction. A replacement retry with identical content returns the same summary for the specified version or its immediate successor. Other mismatches, including a removed and recreated record with a different ID, return 409. A delete also requires a matching ID and version.
+
+After a lost response, read the list again. For a save, inspect the current snapshot and reconcile the full content, URL, ID where known and expected version before retrying. For a delete, check whether the original ID is absent. Never use the new list version to silently overwrite or delete changed data. A repeated delete of a missing ID returns 409. The client waits five seconds and SQLite waits up to two seconds for a lock.
+
+## Validation
+
+The serialized JSON body, including the replacement descriptor, may use at most 4,500,000 UTF-8 bytes. The overall request limit wins. There is no per-user rate quota. Character limits count Unicode code points.
+
+| Field | Limit |
+| --- | --- |
+| Course, section, lecture | 1–160 characters each, nonblank |
+| URL | 2,048 characters, lowercase HTTP or HTTPS scheme without credentials |
+| Notes | 1–500 entries, 20,000 characters per body and 10 per optional timestamp |
+| Draft | 1–1,500,000 characters, nonblank |
+| Attachments | Up to six files totaling 1,000,000 reported bytes, filenames of 1–255 characters |
+| Text and images | 64,000 UTF-8 bytes per text file, 1,400,000 characters per image data URI |
+
+Errors use 403 for request boundary failures, 404 for missing records, 409 for conflicts, 413 for request size, 415 for content type, 422 for invalid data and 503 for unavailable or unreadable records. Validation responses expose a fixed field label such as `{"error":422,"field":"notes"}` without returning submitted values. Text attachments previously accepted by character count remain readable. Reduce oversized text before saving again.
 
 ## Retention and rollback
 

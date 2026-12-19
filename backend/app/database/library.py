@@ -42,8 +42,8 @@ class Library:
 
     def read(self, entry_id):
         with closing(self.connect()) as db:
-            row = db.execute("SELECT payload FROM lectures WHERE id=?", (entry_id,)).fetchone()
-            return row["payload"] if row else None
+            return db.execute("SELECT id, version, payload FROM lectures WHERE id=?",
+                              (entry_id,)).fetchone()
 
     def save(self, url, payload, replace):
         with closing(self.connect()) as db, db:
@@ -53,8 +53,14 @@ class Library:
                 if replace:
                     raise Conflict
                 db.execute("INSERT INTO lectures(url,payload) VALUES (?,?)", (url, payload))
-            elif row["payload"] != payload:
-                if not replace or (row["id"], row["version"]) != (replace.id, replace.version):
+            elif replace and replace.id != row["id"]:
+                raise Conflict
+            elif row["payload"] == payload:
+                # An unchanged save or the immediate retry of a committed replacement.
+                if replace and row["version"] not in (replace.version, replace.version + 1):
+                    raise Conflict
+            else:
+                if not replace or row["version"] != replace.version:
                     raise Conflict
                 db.execute("""UPDATE lectures SET payload=?, version=version+1,
                               updated=CURRENT_TIMESTAMP WHERE id=?""", (payload, row["id"]))

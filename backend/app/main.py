@@ -9,7 +9,10 @@ import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, TypeAdapter, field_validator, model_validator
+from pydantic import (
+    AnyHttpUrl, BaseModel, ConfigDict, Field, TypeAdapter,
+    ValidationError, ValidationInfo, field_validator,
+)
 
 from .database.library import Conflict, Library
 
@@ -48,16 +51,22 @@ class Session(Model):
     @field_validator("url")
     @classmethod
     def web_url(cls, value):
-        parsed = TypeAdapter(HttpUrl).validate_python(value)
+        parsed = TypeAdapter(AnyHttpUrl).validate_python(value)
         if parsed.username or parsed.password or not value.startswith(("http://", "https://")):
             raise ValueError("Use a web URL without credentials")
         return value
 
-    @model_validator(mode="after")
-    def file_limit(self):
-        if sum(f.size for f in self.files) > 1000000:
+    @field_validator("files")
+    @classmethod
+    def file_limit(cls, files, info: ValidationInfo):
+        if sum(f.size for f in files) > 1000000:
             raise ValueError("Attachment limit exceeded")
-        return self
+        # Older snapshots checked character count only. Keep those readable.
+        if not (info.context and info.context.get("stored")):
+            for file in files:
+                if file.text is not None and len(file.text.encode()) > 64000:
+                    raise ValueError("Text attachment exceeds 64000 UTF-8 bytes")
+        return files
 
 
 class Entry(Model):
@@ -101,7 +110,11 @@ def create_app(path: Path, extension_id: str):
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
-        return failure(422)
+        # Never echo arbitrary property names, submitted values or parser diagnostics.
+        location = exc.errors()[0]["loc"]
+        field = next((key for key in location if key in Session.model_fields or key == "replace"),
+                     "session")
+        return JSONResponse({"error": 422, "field": field}, status_code=422)
 
     @app.exception_handler(Conflict)
     async def conflict(request, exc):
@@ -120,7 +133,12 @@ def create_app(path: Path, extension_id: str):
         data = library.read(entry.id)
         if data is None:
             raise HTTPException(404)
-        return Session.model_validate_json(data).model_dump(exclude_none=True)
+        try:
+            session = Session.model_validate_json(data["payload"], context={"stored": True})
+        except ValidationError:
+            return failure(503)
+        return {"id": data["id"], "version": data["version"],
+                "session": session.model_dump(exclude_none=True)}
 
     @app.post("/save")
     def save(command: Save):

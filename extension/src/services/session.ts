@@ -9,6 +9,7 @@ export const blank = {
   notes: [{ time: '', body: '' }],
   files: [] as Attachment[],
   draft: '',
+  outdated: false,
 }
 export type Session = typeof blank
 export const key = 'charlie.manual.v1'
@@ -25,6 +26,8 @@ export function restore(): Session {
     !Array.isArray(value.files)
   )
     throw Error('Invalid session')
+  // Older sessions lack a snapshot. Preserve edits and flag uncertain drafts for review.
+  value.outdated ??= Boolean(value.draft && value.draft !== markdown(value))
   return value
 }
 

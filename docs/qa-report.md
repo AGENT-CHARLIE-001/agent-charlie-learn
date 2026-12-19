@@ -1,4 +1,19 @@
-# Phase 2 · Manual side panel
+# Phase 2.1 · Panel refinements
+
+Windows · 2026-12-19 17:13 UTC · Chrome for Testing 161.0.8219.4 · 0.2.1. Production JavaScript SHA-256 `ED3E493D8C6C80AD1F262F08A6EAAB40158BB860A9C771DE900F586E253C7B2E`. From `extension/`, `npm.cmd test` passed after the original build failed the new Preview visibility assertion. The image test was narrowed to the visible thumbnail once the dialog introduced a second image.
+
+- Verified visible actions, horizontal code scrolling, Python highlighting, zoom, Escape and focus return. Checked draft preservation after attachment removal, warning across reload, cancelled export, confirmed regeneration and a later note edit at 280 px. Existing offline checks below passed again.
+- A separate native panel probe at 360 × 676 confirmed the synthetic Docker note survived a tab switch and close/reopen. Editing the note and resuming displayed the warning. The editor height was reduced to keep the warning clear of the text. At heights of 480 px or less actions scroll with content to leave room for editing.
+- Draft warnings track changes since creation. Reverting an edit manually can still leave a warning. Older saved drafts that differ from generated text are flagged conservatively. No automatic merge occurs.
+- Static checker still failed its case-insensitive dynamic-code heuristic. The matching pattern returned 295 lowercase `function(` occurrences. The Lucide build warning and installed-browser limitations below remain.
+
+| Native capture | Native older draft |
+| --- | --- |
+| ![Capture with persistent preview](panel-review/refined-notes.png) | ![Warning before export](panel-review/refined-warning.png) |
+
+[Attachment preview in the extension tab](panel-review/refined-files.png)
+
+## Phase 2 · Manual side panel
 
 Windows · 2026-12-19 16:49 UTC · Node 24.12.0 · Playwright 1.66.1 · Chrome for Testing 161.0.8219.4, headless Chromium channel. Run `npm.cmd test` in `extension/` as described in the [README](../README.md). The test builds version 0.2.0 and loads that directory in a temporary persistent profile per [Playwright's extension guide](https://playwright.dev/docs/chrome-extensions).
 

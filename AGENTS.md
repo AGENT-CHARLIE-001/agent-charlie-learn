@@ -4,9 +4,9 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI · `review/chrome-panel` · local only, reviewing `feature/manual-sidepanel` at `f88b5fe`. [Interface review and screenshots](docs/panel-review/README.md). In Chrome for Testing 161 the native panel retained a synthetic note across tab switching and close/reopen. The separate offline export suite passed. No application or backend changes.
+Codex CLI · `feature/panel-refinements` · local only, based on `review/chrome-panel`. Phase 2.1 adds draft change warnings, confirmed export of older drafts, persistent actions, save feedback, image zoom and highlighted code previews. [QA and screenshots](docs/qa-report.md). Build and offline browser suite passed. Chrome for Testing 161 retained notes across native panel close/reopen and showed the changed-input warning.
 
-Next address silent stale drafts after input edits and review action visibility. Windows automation could not target the toolbar. Installed Chrome toolbar clicks and full browser restart remain unverified. See [QA](docs/qa-report.md) for prior static and runtime results. Backend integration, Docker execution, hosted analysis, quota queuing and live Notion remain untested. Confirm a free provider and test destination with Charlie before live checks.
+Static checker still flags lowercase anonymous functions. Installed Chrome toolbar clicks and full browser restart remain unverified. Next verify the build in installed Chrome and agree on the backend scope. No backend changes. Confirm a free provider and Notion test destination with Charlie before live checks.
 
 ## Decisions
 

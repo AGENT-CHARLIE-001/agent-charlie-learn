@@ -15,7 +15,8 @@ npm.cmd run build
 1. Open `chrome://extensions`, enable Developer mode, click **Load unpacked** and select **extension/dist**. Reload the extension here after rebuilding.
 2. Click **Agent Charlie — Learn** in the Extensions menu. Pin it for daily use.
 3. Enter the four fields from the [Docker lesson](tests/fixtures/docker/lesson.json). Start the session, add a timestamp and note, and choose `server.py`, `Dockerfile` and `ports.svg` from that directory.
-4. Preview the selection, create a draft, edit it and export Markdown. To change inputs, go back. Resume keeps previous draft edits. Creating a fresh draft requires confirmation when replacing existing text.
+4. Preview the selection. Scroll code horizontally or enlarge a diagram and use the zoom controls. Escape closes the viewer.
+5. Create a draft, edit it and export Markdown. Going back to change inputs preserves the draft. **Inputs changed** warns that it may still include removed files or omit edits. Choose **Review changes** to inspect current inputs before rebuilding. Rebuilding replaces manual edits after confirmation. Export the older draft first if you want both copies.
 
 One session is shared across tabs. Text, notes and image previews autosave in the extension's local storage in this browser profile. PDF selection stores only the name and size. Export includes code and text, with filename references for images and PDFs. Keep original files. Export before clearing a session, switching to a new lecture or uninstalling. Use only permitted material and avoid secrets in URLs or attachments.
 

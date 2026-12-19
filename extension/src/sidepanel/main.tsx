@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { CodePreview, ImagePreview } from '../components/Preview'
 import {
   ArrowLeft,
   ArrowRight,
@@ -60,7 +61,11 @@ function Panel() {
 
   function update(patch: Partial<Session>) {
     if (changed.current) return
+    const inputsChanged = [...fields.map(([name]) => name), 'files', 'notes'].some(
+      (name) => name in patch,
+    )
     const next = patch === blank ? blank : { ...s, ...patch }
+    if (inputsChanged && s.draft) next.outdated = true
     set(next)
     warn('')
     try {
@@ -82,6 +87,15 @@ function Panel() {
     }
   }
 
+  function exportDraft() {
+    if (
+      s.outdated &&
+      !confirm('Export the existing draft? It may omit new notes or include removed files.')
+    )
+      return
+    download(s.draft)
+  }
+
   function proceed() {
     if (step === 0 && fields.some(([key]) => !s[key].trim())) return warn('Complete all four fields.')
     if (step === 1 && s.notes.some((n) => n.time && !n.body.trim()))
@@ -89,9 +103,11 @@ function Panel() {
     if (step === 1 && !s.notes.some((n) => n.body.trim()) && !s.files.length)
       return warn('Add a note or a file to continue.')
     if (step === 2) {
-      if (s.draft && !confirm('Replace the current draft with a new copy from these inputs?')) return
-      update({ step: 3, draft: markdown(s) })
-    } else if (step === 3) download(s.draft)
+      if (!s.notes.some((n) => n.body.trim()) && !s.files.length)
+        return warn('Go back and add a note or file.')
+      if (s.draft && !confirm('Replace your draft with these inputs? Manual edits will be lost.')) return
+      update({ step: 3, draft: markdown(s), outdated: false })
+    } else if (step === 3) exportDraft()
     else update({ step: step + 1 })
   }
 
@@ -107,7 +123,7 @@ function Panel() {
           <LockKeyhole size={12} /> Local only
         </span>
       </header>
-      <div className="flex gap-1 my-5" aria-hidden="true">
+      <div className="flex gap-1 my-3" aria-hidden="true">
         {titles.map((t, i) => (
           <i key={t} className={i <= step ? 'active' : ''} />
         ))}
@@ -124,7 +140,7 @@ function Panel() {
         {titles[step]}
       </h1>
       {step === 0 ? (
-        <p>Where are you studying today?</p>
+        <p>Enter the lesson details to start taking notes.</p>
       ) : (
         <section>
           <small>
@@ -137,7 +153,7 @@ function Panel() {
       {stale && (
         <section role="alert">
           This session changed in another window. Copy any unsaved work before reloading.
-          {s.draft && <button onClick={() => download(s.draft)}>Export this copy</button>}
+          {s.draft && <button onClick={exportDraft}>Export this copy</button>}
           <button onClick={() => location.reload()}>Reload session</button>
         </section>
       )}
@@ -145,6 +161,7 @@ function Panel() {
         <p role="alert">Local save failed. Export your work before closing. Try removing a file.</p>
       )}
       <form
+        id="session"
         onSubmit={(e) => {
           e.preventDefault()
           proceed()
@@ -264,8 +281,8 @@ function Panel() {
                   {f.size} bytes{' '}
                   {f.image ? '· Image' : f.text === undefined ? '· PDF name only' : '· Text'}
                 </p>
-                {step === 2 && f.image && <img src={f.image} alt={f.name} />}
-                {step === 2 && f.text !== undefined && <pre>{f.text}</pre>}
+                {step === 2 && f.image && <ImagePreview name={f.name} src={f.image} />}
+                {step === 2 && f.text !== undefined && <CodePreview name={f.name} text={f.text} />}
               </section>
             ))}
           {step === 2 && (
@@ -275,7 +292,10 @@ function Panel() {
           )}
           {step === 3 && (
             <label>
-              Draft
+              Draft{' '}
+              <span className="editing" aria-hidden="true">
+                Editing
+              </span>
               <textarea
                 className="editor"
                 value={s.draft}
@@ -283,39 +303,55 @@ function Panel() {
               />
             </label>
           )}
-          {error && <p role="alert">{error}</p>}
-          <button className="primary" disabled={step === 3 && !s.draft.trim()}>
-            {['Start session', 'Preview inputs', 'Create draft', 'Export Markdown'][step]}
-            {step === 3 ? <Download /> : <ArrowRight />}
-          </button>
         </fieldset>
       </form>
       {!stale && (
-        <footer>
-          <span role="status">
-            {saved ? (
-              <>
-                <Check /> Autosave on this device
-              </>
-            ) : (
-              'Unsaved changes'
-            )}
-          </span>
-          {s.draft && step !== 3 && (
-            <button disabled={busy} onClick={() => update({ step: 3 })}>
-              Resume draft
-            </button>
+        <div className="dock">
+          {error && <p role="alert">{error}</p>}
+          {s.outdated && s.draft && (
+            <div className="warning" role="status">
+              <strong>Inputs changed</strong>
+              <p>Your draft may omit edits or include removed files.</p>
+              {step === 3 && (
+                <button onClick={() => update({ step: 2 })}>
+                  Review changes <ArrowRight />
+                </button>
+              )}
+            </div>
           )}
-          <button
-            disabled={busy}
-            onClick={() => {
-              if (confirm('Clear this session, including files and draft? Export first to keep a copy.'))
-                update(blank)
-            }}
-          >
-            Clear session
+          <button form="session" className="primary" disabled={busy || (step === 3 && !s.draft.trim())}>
+            {['Start session', 'Preview inputs', 'Create draft', 'Export Markdown'][step]}
+            {step === 3 ? <Download /> : <ArrowRight />}
           </button>
-        </footer>
+          <footer>
+            <span role="status" className={saved ? 'saved' : 'unsaved'}>
+              {saved ? (
+                <>
+                  <Check />{' '}
+                  {s === blank ? 'Autosave on' : step === 3 ? 'Draft saved locally' : 'Saved locally'}
+                </>
+              ) : (
+                'Unsaved changes'
+              )}
+            </span>
+            {s.draft && step !== 3 && (
+              <button disabled={busy} onClick={() => update({ step: 3 })}>
+                Resume draft
+              </button>
+            )}
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (
+                  confirm('Clear this session, including files and draft? Export first to keep a copy.')
+                )
+                  update(blank)
+              }}
+            >
+              Clear session
+            </button>
+          </footer>
+        </div>
       )}
     </main>
   )

@@ -4,9 +4,9 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI · `feature/manual-sidepanel` · local only, based on `test/docker-feasibility`. Built the offline manual lecture flow with timestamped notes, file preview, one autosaved session and editable Markdown export. See [load instructions](README.md), [QA](docs/qa-report.md) and [feasibility findings](docs/research.md).
+Codex CLI · `review/chrome-panel` · local only, reviewing `feature/manual-sidepanel` at `f88b5fe`. [Interface review and screenshots](docs/panel-review/README.md). In Chrome for Testing 161 the native panel retained a synthetic note across tab switching and close/reopen. The separate offline export suite passed. No application or backend changes.
 
-Build, isolated Chrome for Testing 161 extension journey, panel context check and five Python checks passed. Static heuristic flagged anonymous functions in the bundle. Next verify toolbar opening and reopen behavior in installed Chrome. Backend integration, Docker execution, hosted analysis, quota queuing and live Notion remain untested. Confirm a free provider and test destination with Charlie before live checks.
+Next address silent stale drafts after input edits and review action visibility. Windows automation could not target the toolbar. Installed Chrome toolbar clicks and full browser restart remain unverified. See [QA](docs/qa-report.md) for prior static and runtime results. Backend integration, Docker execution, hosted analysis, quota queuing and live Notion remain untested. Confirm a free provider and test destination with Charlie before live checks.
 
 ## Decisions
 

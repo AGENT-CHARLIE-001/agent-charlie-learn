@@ -1,0 +1,128 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright'
+
+const base = import.meta.dirname
+const dist = join(base, 'dist')
+const backend = join(base, '../backend')
+const python = join(backend, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+const fixture = join(base, '../tests/fixtures/docker')
+const lesson = JSON.parse(await readFile(join(fixture, 'lesson.json'), 'utf8'))
+const dir = await mkdtemp(join(tmpdir(), 'charlie-test-'))
+const db = join(dir, 'fixture.sqlite')
+let server
+
+async function start(id) {
+  server = spawn(python, ['-m', 'backend.app.main', '--extension-id', id], {
+    cwd: join(base, '..'),
+    env: { ...process.env, CHARLIE_DB: db },
+    windowsHide: true,
+  })
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Error('Backend startup timed out')), 15000)
+    server.once('error', reject)
+    server.once('exit', () => {
+      clearTimeout(timer)
+      reject(Error('Test backend exited. Keep port 8765 free.'))
+    })
+    server.stderr.on('data', (chunk) => {
+      if (chunk.toString().includes('Uvicorn running on')) {
+        clearTimeout(timer)
+        resolve()
+      } else process.stderr.write(chunk)
+    })
+  })
+}
+async function stop() {
+  if (server?.pid && server.exitCode === null && server.signalCode === null) {
+    const done = once(server, 'exit')
+    server.kill()
+    await done
+  }
+}
+const context = await chromium.launchPersistentContext('', {
+  channel: 'chromium',
+  headless: true,
+  viewport: { width: 360, height: 676 },
+  args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`],
+})
+try {
+  context.setDefaultTimeout(6000)
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'))
+  const id = new URL(worker.url()).hostname
+  await start(id)
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) assert.equal(new URL(r.url()).origin, 'http://127.0.0.1:8765')
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) console.log(r.status(), r.url())
+  })
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const field = (name) => page.getByRole('textbox', { name, exact: true })
+  const click = (name) => button(name).click()
+  const accept = () => page.once('dialog', (d) => d.accept())
+  await page.goto(new URL('index.html', worker.url()).href)
+  for (const name of ['Course', 'Section', 'Lecture']) await field(name).fill(lesson[name.toLowerCase()])
+  await field('Lecture URL').fill(lesson.url)
+  await click('Start session')
+  await field('Timestamp').fill('01:08')
+  await field('Personal notes').fill('Host port 8080')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles(['server.py', 'ports.svg'].map((name) => join(fixture, name)))
+  await page.getByText('server.py', { exact: true }).waitFor()
+  await click('Preview inputs')
+  await click('Create draft')
+  const draft = field('Draft')
+  const edited = (await draft.inputValue()) + '\nMy answer: 9090'
+  await draft.fill(edited)
+  await click('Library')
+  await click('Save to library')
+  await page.getByText('Saved to SQLite').waitFor()
+  assert.equal(await button('Open lecture').count(), 1)
+  await mkdir(join(base, 'test-output'), { recursive: true })
+  await page.screenshot({ path: join(base, 'test-output/library.png') })
+  await click('Close library')
+  await stop()
+  await click('Library')
+  await page.getByText(/Cannot reach the local library/).waitFor()
+  await click('Close library')
+  await page.reload()
+  assert.equal(await draft.inputValue(), edited)
+  accept()
+  await click('Clear session')
+  await field('Course').waitFor()
+  await start(id)
+  await click('Library')
+  await click('Open lecture')
+  assert.equal(await draft.inputValue(), edited)
+  await click('Back')
+  await page.getByRole('img', { name: 'ports.svg' }).evaluate((img) => img.decode())
+  await click('Resume draft')
+  await draft.fill(edited + '!')
+  await click('Library')
+  page.once('dialog', (d) => d.dismiss())
+  await click('Save to library')
+  await page.getByText(/UTC · v1/).waitFor()
+  accept()
+  await click('Save to library')
+  await page.getByText(/UTC · v2/).waitFor()
+  assert.equal(await button('Open lecture').count(), 1)
+  accept()
+  await click('Delete ' + lesson.lecture)
+  await page.getByText('Library copy deleted').waitFor()
+  assert.equal(await button('Open lecture').count(), 0)
+  assert.deepEqual(errors, [])
+  console.log('PASS Chrome / FastAPI / SQLite', context.browser().version(), new Date().toISOString())
+} finally {
+  await stop()
+  await context.close()
+  await rm(dir, { recursive: true, force: true })
+}

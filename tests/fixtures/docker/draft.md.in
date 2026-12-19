@@ -1,0 +1,49 @@
+# {lecture}
+
+{course} / {section} · [Invented lecture]({url}) · `{key}`
+
+**Summary** — To reach a container from this PC, publish a host port and map it to the port the service listens on.
+
+## Lecture notes
+
+{notes}
+
+![Docker forwards host 8080 to container 8000](ports.svg)
+
+## AI explanation · prepared offline for this example
+
+The two ports belong to different network environments. The browser uses 8080 on the host. Python listens on 8000 inside the container. Binding Python to the container's own loopback would prevent the forwarded connection from reaching it.
+
+From the fixture directory with Docker running, try this in a disposable lab.
+
+```sh
+docker build -t charlie-ports .
+docker run --rm -p 127.0.0.1:8080:8000 charlie-ports
+```
+
+Open http://127.0.0.1:8080/ on the host. Expect **Hello from Docker Lab!** Stop the foreground container with Ctrl+C.
+
+### Selected Dockerfile
+
+```dockerfile
+{dockerfile}
+```
+
+### Selected server.py
+
+```python
+{code}
+```
+
+The handler returns plain text on GET. The final line starts the listener. Run it inside the lab container only.
+
+## Verified documentation · 2026-12-19
+
+- [Dockerfile EXPOSE](https://docs.docker.com/reference/dockerfile/#expose) documents the intended port. Publishing happens at runtime.
+- [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/) explains why omitting the host IP can expose the port on all interfaces. Docker warns that releases before 28.0.0 can allow same-network access even for localhost publishing.
+
+## Practice and revision
+
+- Pitfall — reversing the ports sends traffic to a container port with no listener.
+- Practice — host port 8080 is busy. Change only the host port to 9090. What URL works now?
+- Tomorrow — sketch the two endpoints from memory and explain why changing EXPOSE alone cannot fix the connection.

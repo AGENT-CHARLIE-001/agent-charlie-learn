@@ -1,0 +1,12 @@
+{
+  "key": "docker-lab/02/04",
+  "course": "Docker Lab",
+  "section": "02 · Networking",
+  "lecture": "04 · Why can't I reach my container?",
+  "url": "https://example.invalid/docker-lab/02/04",
+  "notes": [
+    "00:12 · My server listens on 8000 inside the container.",
+    "01:08 · EXPOSE 8000 alone left the host browser disconnected.",
+    "02:15 · I published host port 8080 and got the lesson greeting."
+  ]
+}

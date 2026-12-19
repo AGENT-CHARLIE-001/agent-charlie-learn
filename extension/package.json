@@ -1,0 +1,27 @@
+{
+  "name": "charlie-learn",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc && vite build",
+    "test": "npm run build && node test.mjs",
+    "test:library": "npm run build && node test-library.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "highlight.js": "~11.11.0",
+    "lowlight": "^3.3.0",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

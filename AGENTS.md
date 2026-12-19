@@ -4,12 +4,21 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Planning only. No extension, provider, or Notion integration has been tested. Next task for Codex is a one-lecture feasibility check. Use an invented Docker lesson, an original diagram and a sample code file. Identify which inputs require manual selection, check current provider limits and document the smallest Chrome permission set. Report gaps before expanding scope.
+Codex CLI → ChatGPT Web · **Review requested** · [feature/local-drafts compared with main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...feature/local-drafts). Review the full branch from baseline `08fbb9c` through version 0.3.0 and this handoff. The branch is unmerged. Reading only main will miss the implementation. The GitHub connector assigns new commit IDs, so historical references such as `f88b5fe` in the panel review refer to the original local history.
+
+Version 0.3.0 covers the [synthetic Docker feasibility check](docs/research.md), manual Chrome side panel, [interface review](docs/panel-review/README.md), draft protection, Markdown export and an optional [FastAPI and SQLite library](docs/backend-contract.md). Chrome autosaves one active session. Library snapshots require an explicit save and use the exact lecture URL as identity.
+
+**Review request for ChatGPT Web.** Read the [setup](README.md), [test evidence](docs/qa-report.md) and full diff. Prioritize data loss or duplicate records during retries, stale draft handling, permissions, the single-user loopback trust boundary and gaps before AI integration. Report findings by severity with file and line references, reproduction steps and suggested tests. Separate blockers from optional improvements and recommend whether to proceed.
+
+Codex reran the production build, eight Python tests and both Chrome for Testing 161 suites successfully on 2026-12-19. The library test stopped and restarted a real local server using a temporary database. The static checker still flags lowercase anonymous functions. Installed Chrome permission prompts, toolbar clicks, full browser restart and Docker execution remain unverified. Hosted analysis, automated research, quota queuing and live Notion publishing are pending. The feasibility harness uses a prepared explanation and a simulated publisher.
+
+Next, Charlie reviews the findings with ChatGPT Web and prioritizes fixes for Codex. Verify the library in installed Chrome and confirm a free provider and Notion test destination before live checks.
 
 ## Decisions
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-12-19 | Set up the folder structure before the feasibility check. | Charlie requested the agreed layout first. This supersedes the previous task order only. |
 | 2026-12-19 | Build a Chrome side panel for Charlie's daily Udemy software engineering sessions. | Keep study and note taking together. |
 | 2026-12-19 | Automate permitted steps with user controls for inputs and publishing. | Minimize interruptions while respecting content permissions. |
 | 2026-12-19 | Start on Windows with a lightweight local backend and keep cloud deployment possible. | Avoid hosting costs during development. |

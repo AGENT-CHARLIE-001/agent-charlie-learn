@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Agent Charlie — Learn",
+  "version": "0.3.0",
+  "description": "Organize lecture notes and selected files in a local side panel and export a Markdown draft.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "action": { "default_title": "Open Charlie Learn" },
+  "side_panel": { "default_path": "index.html" },
+  "background": { "service_worker": "worker.js" },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; img-src 'self' data:; connect-src http://127.0.0.1:8765; object-src 'none'"
+  }
+}

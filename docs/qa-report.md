@@ -1,4 +1,12 @@
-# Phase 2.1 · Panel refinements
+# Phase 3 · Local library
+
+Windows · 2026-12-19 17:21 UTC · Python 3.12.2 · Chrome for Testing 161.0.8219.4 · 0.3.0. Production JavaScript SHA-256 `6056D540036511AA25AC74187E7B7EE660E8C4013016C8CFB81E1A8FD2E23C70`.
+
+- Eight Python tests passed, including URL identity, schema checks, version conflicts, request boundaries and restart persistence. Dependency check passed. Starlette warns that its current test client will eventually drop httpx support.
+- The extension build and offline suite passed. The new Playwright suite loaded the packaged extension page, used the real loopback FastAPI service and a temporary SQLite file, then verified save, outage, Chrome recovery, server restart, diagram restoration, cancelled and approved replacement, and deletion. [Library screenshot](library.png).
+- The static checker still flags the case-insensitive Function heuristic (298 lowercase matches). The Lucide build warning remains. No installed-profile permission prompt, real study data, provider or Notion tests.
+
+## Phase 2.1 · Panel refinements
 
 Windows · 2026-12-19 17:13 UTC · Chrome for Testing 161.0.8219.4 · 0.2.1. Production JavaScript SHA-256 `ED3E493D8C6C80AD1F262F08A6EAAB40158BB860A9C771DE900F586E253C7B2E`. From `extension/`, `npm.cmd test` passed after the original build failed the new Preview visibility assertion. The image test was narrowed to the visible thumbnail once the dialog introduced a second image.
 

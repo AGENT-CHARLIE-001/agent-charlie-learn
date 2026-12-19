@@ -17,13 +17,30 @@ export const key = 'charlie.manual.v1'
 export function restore(): Session {
   const saved = localStorage.getItem(key)
   if (!saved) return blank
-  const value = JSON.parse(saved)
+  return parseSession(JSON.parse(saved))
+}
+
+export function parseSession(value: Session): Session {
   if (
+    !value ||
+    ![value.course, value.lecture, value.section, value.url, value.draft].every(
+      (field) => typeof field === 'string',
+    ) ||
     !Number.isInteger(value.step) ||
     value.step < 0 ||
     value.step > 3 ||
     !Array.isArray(value.notes) ||
-    !Array.isArray(value.files)
+    !value.notes.length ||
+    !value.notes.every((n) => n && typeof n.time === 'string' && typeof n.body === 'string') ||
+    !Array.isArray(value.files) ||
+    !value.files.every(
+      (f) =>
+        f &&
+        typeof f.name === 'string' &&
+        Number.isSafeInteger(f.size) &&
+        (f.text === undefined || typeof f.text === 'string') &&
+        (f.image === undefined || (typeof f.image === 'string' && f.image.startsWith('data:image/'))),
+    )
   )
     throw Error('Invalid session')
   // Older sessions lack a snapshot. Preserve edits and flag uncertain drafts for review.

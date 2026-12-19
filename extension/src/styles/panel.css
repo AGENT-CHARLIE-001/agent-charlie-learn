@@ -55,6 +55,15 @@ pre { background: #080f1e; font: 13px/1.65 Consolas, monospace; white-space: pre
 dialog { width: 96vw; max-width: 96vw; margin: auto; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: #111d31; color: inherit; }
 dialog::backdrop { background: #020817dc; }
 dialog button { width: 40px; }
+.library-trigger { padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); font-size: 13px; }
+.library { padding: 16px; font-size: 14px; overflow-wrap: anywhere; }
+.library button { width: auto; min-width: 32px; }
+.library .primary { width: 100%; }
+.library p, .library [role=status] { margin: 10px 0; }
+.library [role=status] { color: #8ce9cd; }
+.library h3 { margin-top: 18px; font-weight: 600; }
+.library code { user-select: all; font-size: 12px; }
+@media (max-width: 320px) { header strong { font-size: 15px; } .library-trigger svg { display: none; } }
 .pan { overflow: auto; max-height: 75dvh; }
 .pan img { max-width: none; }
 button, .picker, footer span { display: flex; align-items: center; justify-content: center; gap: 6px; }

@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Library } from '../components/Library'
 import { CodePreview, ImagePreview } from '../components/Preview'
 import {
   ArrowLeft,
@@ -118,7 +119,7 @@ function Panel() {
           <BookOpen size={20} />
         </span>
         <strong>Charlie</strong>
-        <span className="muted">/ Learn</span>
+        <Library session={s} disabled={busy || stale} onOpen={update} />
         <span className="ml-auto flex items-center gap-1 text-xs">
           <LockKeyhole size={12} /> Local only
         </span>
@@ -327,8 +328,7 @@ function Panel() {
             <span role="status" className={saved ? 'saved' : 'unsaved'}>
               {saved ? (
                 <>
-                  <Check />{' '}
-                  {s === blank ? 'Autosave on' : step === 3 ? 'Draft saved locally' : 'Saved locally'}
+                  <Check /> {s === blank ? 'Autosave on' : 'Saved in Chrome'}
                 </>
               ) : (
                 'Unsaved changes'
@@ -343,7 +343,9 @@ function Panel() {
               disabled={busy}
               onClick={() => {
                 if (
-                  confirm('Clear this session, including files and draft? Export first to keep a copy.')
+                  confirm(
+                    'Clear this browser session, including files and draft? Saved library copies will remain.',
+                  )
                 )
                   update(blank)
               }}

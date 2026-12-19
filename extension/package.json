@@ -1,10 +1,11 @@
 {
   "name": "charlie-learn",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "build": "tsc && vite build",
-    "test": "npm run build && node test.mjs"
+    "test": "npm run build && node test.mjs",
+    "test:library": "npm run build && node test-library.mjs"
   },
   "type": "module",
   "dependencies": {

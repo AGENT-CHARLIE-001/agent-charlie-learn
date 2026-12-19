@@ -4,9 +4,9 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-19
 
-Codex CLI · `feature/panel-refinements` · local only, based on `review/chrome-panel`. Phase 2.1 adds draft change warnings, confirmed export of older drafts, persistent actions, save feedback, image zoom and highlighted code previews. [QA and screenshots](docs/qa-report.md). Build and offline browser suite passed. Chrome for Testing 161 retained notes across native panel close/reopen and showed the changed-input warning.
+Codex CLI · `feature/local-drafts` · local only, based on `feature/panel-refinements`. Added an optional loopback FastAPI and SQLite library with explicit save, restore, versioned replacement and deletion. Chrome autosave stays independent. See [startup](README.md), [contract](docs/backend-contract.md) and [QA](docs/qa-report.md). Eight Python tests and both Chrome for Testing 161 suites passed, including real local server outage and restart.
 
-Static checker still flags lowercase anonymous functions. Installed Chrome toolbar clicks and full browser restart remain unverified. Next verify the build in installed Chrome and agree on the backend scope. No backend changes. Confirm a free provider and Notion test destination with Charlie before live checks.
+Trusted single-user PC only. Static checker still flags lowercase anonymous functions. Next verify the loopback permission and library in installed Chrome. Toolbar clicks and full browser restart remain unverified. Confirm a free provider and Notion test destination with Charlie before live checks.
 
 ## Decisions
 

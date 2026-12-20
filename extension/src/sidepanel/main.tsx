@@ -30,7 +30,7 @@ import {
   selectFiles,
   type Session,
 } from '../services/session'
-import { limits, validateUrl } from '../services/limits'
+import { limits, timestampPattern, validateUrl } from '../services/limits'
 import '../styles/panel.css'
 
 const titles = ['New session', 'Capture notes', 'Review inputs', 'Your draft']
@@ -155,8 +155,18 @@ function Panel({ initial }: { initial: Session }) {
           <i key={t} className={i <= step ? 'active' : ''} />
         ))}
       </div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-1">
         <small>STEP 0{step + 1} / 04</small>
+        {saved && !stale && (
+          <button
+            type="button"
+            className="backup"
+            disabled={busy}
+            onClick={() => download(recoveryJSON(s), true)}
+          >
+            <Download /> Backup session
+          </button>
+        )}
         {step > 0 && (
           <button disabled={busy || stale} onClick={() => update({ step: step - 1 })}>
             <ArrowLeft /> Back
@@ -236,9 +246,9 @@ function Panel({ initial }: { initial: Session }) {
                         <input
                           value={note.time}
                           placeholder="mm:ss"
-                          maxLength={10}
-                          pattern="([0-9]+:)?[0-5]?[0-9]:[0-5][0-9]"
-                          title="Use mm:ss or hh:mm:ss"
+                          maxLength={limits.time}
+                          pattern={timestampPattern.source}
+                          title="Use digits 0–9 in mm:ss or hh:mm:ss, or leave blank"
                           onChange={(e) => edit('time', e.target.value)}
                         />
                       </label>

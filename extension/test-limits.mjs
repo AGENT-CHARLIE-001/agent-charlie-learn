@@ -14,6 +14,12 @@ const sample = {
 }
 validateSession(sample)
 const short = { ...sample, draft: 'Notes', notes: [{ body: '', time: '' }], files: [] }
+for (const time of ['', '01:02', '12:59:59']) {
+  validateSession({ ...short, notes: [{ ...note, time }] })
+}
+for (const time of ['60:00', '00:60', '01:60:00', '01:0२', '२:01:02']) {
+  assert.throws(() => validateSession({ ...short, notes: [{ ...note, time }] }), /timestamp/)
+}
 validateSession({
   ...short,
   notes: Array(500).fill(note),

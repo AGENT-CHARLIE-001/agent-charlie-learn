@@ -1,5 +1,5 @@
 ﻿import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm, mkdir } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -273,6 +273,54 @@ try {
   await click('Save to library')
   await page.getByText('Saved to SQLite', { exact: true }).waitFor()
   console.log('1.45M-character draft save via UI (ms):', Math.round(performance.now() - before))
+  // Seed an earlier-format record directly in the temporary database, bypassing new-write validation.
+  await click('Close library')
+  const legacy = { ...b.session, lecture: 'Legacy timestamp', url: lesson.url + '#legacy' }
+  legacy.notes = [{ time: '01:0२', body: 'Correct the clock' }]
+  execFileSync(
+    python,
+    [
+      '-c',
+      `
+import json, sqlite3, sys
+payload = sys.stdin.buffer.read().decode("utf8")
+with sqlite3.connect(sys.argv[1]) as conn:
+    conn.execute("INSERT INTO lectures(url,payload,version) VALUES(?,?,7)", (json.loads(payload)["url"], payload))
+`,
+      db,
+    ],
+    { input: JSON.stringify(legacy), windowsHide: true },
+  )
+  const legacyId = (await api('list')).find((entry) => entry.url === legacy.url).id
+  await click('Library')
+  accept()
+  await page
+    .locator('section')
+    .filter({ hasText: legacy.lecture })
+    .getByRole('button', { name: 'Open lecture' })
+    .click()
+  await page.getByRole('dialog').waitFor({ state: 'hidden' })
+  await click('Library')
+  accept()
+  await click('Save to library')
+  await page.getByRole('alert').filter({ hasText: 'timestamps' }).waitFor()
+  await page.screenshot({ path: join(base, 'test-output/legacy-timestamp.png') })
+  assert.deepEqual(await api('open', { id: legacyId }), { id: legacyId, version: 7, session: legacy })
+  await click('Close library')
+  await click('Back')
+  await click('Back')
+  assert.equal(await field('Timestamp').inputValue(), '01:0२')
+  await field('Timestamp').fill('01:02')
+  await click('Preview inputs')
+  accept()
+  await click('Create draft')
+  await click('Library')
+  accept()
+  await click('Save to library')
+  await page.getByText('Saved to SQLite', { exact: true }).waitFor()
+  const corrected = await api('open', { id: legacyId })
+  assert.equal(corrected.version, 8)
+  assert.equal(corrected.session.notes[0].time, '01:02')
   assert.deepEqual(errors, [])
   console.log('PASS Chrome / FastAPI / SQLite', context.browser().version(), new Date().toISOString())
 } finally {

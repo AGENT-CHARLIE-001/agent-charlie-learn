@@ -60,12 +60,28 @@ async function decide(name, accept) {
   assert.ok(asked, 'Missing confirmation for ' + name)
 }
 
-async function download() {
+async function download(action = 'Download recovery JSON') {
   const pending = page.waitForEvent('download')
-  await press('Download recovery JSON')
+  await press(action)
   const file = await pending
   assert.match(file.suggestedFilename(), /\.json$/i)
   return readFile(await file.path(), 'utf8')
+}
+
+async function backup(step) {
+  const before = await raw()
+  const expected = JSON.parse(before)
+  assert.equal(expected.step, step)
+  assert.equal(await button('Retry save').count(), 0)
+  assert.ok(await button('Backup session').isVisible(), 'Missing normal backup on step ' + step)
+  const data = await download('Backup session')
+  assert.deepEqual(JSON.parse(data), expected)
+  assert.ok(!data.includes('unrelated-canary'))
+  assert.equal(await raw(), before)
+  assert.ok(await button('Backup session').evaluate((el) => document.activeElement === el))
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await page.screenshot({ path: join(output, 'backup-step-' + step + '.png') })
+  return expected
 }
 
 async function failWrites() {
@@ -140,8 +156,19 @@ try {
   await field('Section').fill(lesson.section)
   await field('Lecture').fill(lesson.lecture)
   await field('Lecture URL').fill(lesson.url)
+  await page.evaluate(() => localStorage.setItem('unrelated', 'unrelated-canary'))
+  await backup(0)
   await press('Start session')
   await field('Personal notes').waitFor()
+  for (const time of ['', '01:02', '12:59:59', '60:00', '00:60', '01:60:00', '01:0२', '२:01:02']) {
+    await field('Timestamp').fill(time)
+    assert.equal(
+      await field('Timestamp').evaluate((el) => el.validity.valid),
+      ['', '01:02', '12:59:59'].includes(time),
+      time,
+    )
+  }
+  await field('Timestamp').fill('')
   const before = await saved()
   await failWrites()
   const body = 'Host port → container port'
@@ -180,7 +207,9 @@ try {
   assert.deepEqual(await saved(), recovery)
   await page.reload()
   assert.equal(await field('Personal notes').inputValue(), body)
+  assert.deepEqual(await backup(1), recovery)
   await press('Preview inputs')
+  assert.deepEqual((await backup(2)).files, recovery.files)
   await press('Enlarge ports.svg')
   await page.getByRole('dialog').waitFor()
   await page.keyboard.press('Escape')
@@ -189,6 +218,7 @@ try {
   await press('Create draft')
   const manual = 'My manual answer → port 9090.\n\nKeep this text exactly.\n'
   await field('Draft').fill(manual)
+  assert.equal((await backup(3)).draft, manual)
   await press('Back')
   await press('Remove server.py')
   const old = await saved()
@@ -218,6 +248,7 @@ try {
   await capture('recovery-restored')
   const restored = await saved()
   assert.equal(restored.previous.draft, generated)
+  assert.deepEqual(await backup(3), restored)
   await failWrites()
   const revised = manual + 'Final note'
   await field('Draft').fill(revised)

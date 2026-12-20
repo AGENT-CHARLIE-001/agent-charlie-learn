@@ -15,6 +15,7 @@ export const limits = {
   request: 4500000,
 }
 
+export const timestampPattern = /^(([0-9]+:)?[0-5]?[0-9]:[0-5][0-9])?$/
 const bytes = (text: string) => new TextEncoder().encode(text).length
 const exceeds = (text: string, limit: number) => text.length > limit && Array.from(text).length > limit
 
@@ -43,8 +44,10 @@ export function validateSession(session: Session) {
     throw Error('Keep 1–500 notes per session.')
   for (const note of session.notes) {
     if (exceeds(note.body, limits.body)) throw Error('Shorten each note to 20,000 characters or fewer.')
-    if (note.time.length > limits.time || !/^(([0-9]+:)?[0-5]?[0-9]:[0-5][0-9])?$/.test(note.time))
-      throw Error('Enter timestamps as mm:ss or hh:mm:ss, up to 10 characters.')
+    if (note.time.length > limits.time || !timestampPattern.test(note.time))
+      throw Error(
+        'Go back to Capture notes. Use digits 0–9 for timestamps (mm:ss or hh:mm:ss), or leave them blank.',
+      )
   }
   if (session.files.length > limits.files || session.files.reduce((n, f) => n + f.size, 0) > limits.size)
     throw Error('Use up to 6 files totaling 1 MB or less.')

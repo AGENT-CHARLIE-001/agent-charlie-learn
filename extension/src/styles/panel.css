@@ -93,6 +93,8 @@ footer, footer button { font-size: 12px; }
 footer button { color: #c5d7ec; }
 [role=alert] { color: #ffbdac; margin-top: 12px; }
 .sync { font-size: 12px; margin-bottom: 3px; }
+.backup { font-size: 13px; }
+@media (max-width: 320px) { .backup svg { display: none; } }
 .recovery { padding-left: 10px; border-left: 3px solid #ffbdac; margin-bottom: 8px; }
 .recovery button, .recovery p { font-size: 13px; }
 .dock { max-height: 65dvh; overflow: auto; padding-inline: 3px; margin-inline: -3px; }

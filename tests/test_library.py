@@ -79,6 +79,35 @@ class Library(unittest.TestCase):
         entries = self.client.post("/list", json={}).json()
         self.assertCountEqual([entry["url"] for entry in entries], variants)
 
+    def test_new_timestamps_are_ascii(self):
+        for index, time in enumerate(("", "01:02", "12:59:59", "60:00", "00:60", "01:60:00", "01:0२", "२:01:02")):
+            with self.subTest(time=time):
+                session = example()
+                session["url"] += f"#{index}"
+                session["notes"][0]["time"] = time
+                response = self.client.post("/save", json={"session": session})
+                self.assertEqual(response.status_code, 200 if index < 3 else 422)
+                if index >= 3:
+                    self.assertEqual(response.json(), {"error": 422, "field": "notes"})
+
+    def test_legacy_timestamp_requires_explicit_correction(self):
+        session = example()
+        session["notes"][0]["time"] = "01:0२"
+        payload = json.dumps(session)
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("INSERT INTO lectures(url, payload, version) VALUES(?, ?, 7)",
+                       (session["url"], payload))
+        opened = self.client.post("/open", json={"id": 1}).json()
+        self.assertEqual(opened, {"id": 1, "version": 7, "session": session})
+        command = {"session": opened["session"], "replace": {"id": 1, "version": 7}}
+        self.assertEqual(self.client.post("/save", json=command).status_code, 422)
+        with closing(sqlite3.connect(self.path)) as db:
+            self.assertEqual(db.execute("SELECT version,payload FROM lectures").fetchone(), (7, payload))
+        command["session"]["notes"][0]["time"] = "01:02"
+        self.assertEqual(self.client.post("/save", json=command).json()["version"], 8)
+        self.assertEqual(self.client.post("/open", json={"id": 1}).json(),
+                         {"id": 1, "version": 8, "session": command["session"]})
+
     def test_session_limits(self):
         note = {"time": "01:08", "body": "N" * 20000}
         text = {"name": "T" * 255, "size": 64000, "text": "é" * 32000}

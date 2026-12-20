@@ -25,6 +25,14 @@ class Note(Model):
     time: str = Field(max_length=10, pattern=r"^((\d+:)?[0-5]?\d:[0-5]\d)?$")
     body: str = Field(max_length=20000)
 
+    @field_validator("time")
+    @classmethod
+    def ascii_timestamp(cls, value, info: ValidationInfo):
+        # The original pattern admitted Unicode decimal digits. Keep old rows readable.
+        if not value.isascii() and not (info.context and info.context.get("stored")):
+            raise ValueError("Use digits 0–9 in timestamps")
+        return value
+
 
 class Attachment(Model):
     name: str = Field(min_length=1, max_length=255)

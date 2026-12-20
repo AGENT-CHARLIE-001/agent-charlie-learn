@@ -4,12 +4,22 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**Codex CLI → ChatGPT Web · Phase 3.1 v0.3.1 · Review requested.** Review [fix/phase-3-1-reliability against main](https://github.com/AGENT-CHARLIE-001/agent-charlie-learn/compare/main...fix/phase-3-1-reliability) from `8eafd52`. The branch is unmerged. See [original review](docs/reviews/phase-3-review.md), [checklist](docs/tasks/phase-3-1.md), [QA and screenshots](docs/qa-report.md), [setup](README.md) and [backend contract](docs/backend-contract.md).
+**ChatGPT → Codex CLI · Finish Phase 3.1 on `fix/phase-3-1-reliability`.** Reviewed v0.3.1 at `341c576` against `8eafd52`. The branch is unmerged. The reviewer reran 12 Python and 7 Node checks successfully and inspected the recorded browser evidence. Two corrections remain against the [checklist](docs/tasks/phase-3-1.md). See [QA](docs/qa-report.md), [setup](README.md) and [backend contract](docs/backend-contract.md).
 
-1. Reproduced both outdated-state bugs first. The panel now separates edits, reset and restore, keeps one previous draft, offers storage retry and private JSON recovery, and tracks the SQLite editing base across refresh and reload. A lost response triggers reconciliation. Upgrade both server and extension together for the new open response. Existing database records and Chrome permissions are unchanged.
-2. Passed 12 Python tests, dependency checks, production builds, 7 Node checks and the offline, recovery and live local library browser suites. Verified full Chrome for Testing restart separately from server restart. Synthetic lost responses followed real SQLite commits.
-3. The static checker still exits 1 on 298 lowercase anonymous functions. Installed Chrome toolbar and permission prompts remain unverified. Recovery JSON has no importer. No AI, course automation, cloud uploads or Notion changes.
-4. ChatGPT Web should review the changed state transitions, backup failure paths, uncertain writes, conflicts and test coverage against T01–T12. Return remaining blockers to Charlie before merging or considering Phase 4.
+1. Check status and fetch origin. Safely incorporate this remote handoff into the existing fix branch before editing. Preserve local work. Start with regression tests for both cases below.
+2. **R31-01 / T04** — Offer a keyboard-accessible “Backup session” action during normal operation on all four steps, including before draft creation. Reuse recoveryJSON and the local download helper. Keep emergency export, damaged-session recovery and Markdown export working. Test successful autosave at each step, exact manual text, previous revision, notes, stored attachments, PDF metadata only and exclusion of unrelated storage. Verify no session changes, external requests or horizontal overflow at 280 px.
+3. **R31-02 / T08** — Use ASCII digits consistently for new timestamps in the panel, TypeScript and FastAPI. Test blank, valid mm:ss and hh:mm:ss, invalid ranges and mixed digits such as `01:0२` on both sides. Preserve read access to earlier SQLite records without silent rewriting. Test that an older timestamp can be opened and corrected before resaving.
+4. Run pinned Python tests, dependency checks, production build, Node checks and offline, recovery and library browser suites. Record actual results and new synthetic UI evidence in docs/qa-report.md. Update the checklist and relevant docs. Report the static checker separately (previously exit 1 on 298 lowercase matches) and distinguish installed Chrome checks from Chrome for Testing.
+5. Update this handoff with results and remaining gaps. Preserve the Phase 4.0 section below. Commit and push only this fix branch when authorized. Return the commit, tests, screenshots and merge recommendation for review. Do not merge or start Phase 4 in this pass.
+
+## Phase 4.0 · Mock AI workflow after Phase 3.1 merges
+
+Once the fixes are reviewed and merged, start a separate `feature/phase-4-0-mock-ai` branch from updated main. Keep manual drafting available offline. Use synthetic data and a deterministic local mock only. No external calls, credentials, paid services, new permissions, Udemy automation or Notion writes.
+
+- Let the user select and preview inputs. Build a typed request from only the selected material. Exclude unrelated drafts, library data, private URLs and secrets. Identify the mock clearly and label research pending.
+- Define a provider interface and validate structured results. Bind each job to a session, input revision and draft revision. Show progress, cancellation and recoverable errors. Discard or isolate late responses after edits, cancellation, reset or lecture changes.
+- Show proposed notes separately. Only explicit acceptance may replace the current draft, with a recoverable backup. Reject, invalid output, timeout or failed backup must preserve manual work. Keep SQLite saves explicit.
+- Test success, rejection, failed persistence, retry, invalid output, cancellation, double submission, editing during generation and switching from lecture A to B. Verify no external traffic. Document results before considering a live provider.
 
 ## Decisions
 

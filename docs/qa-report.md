@@ -1,5 +1,26 @@
 # Phase 4.1 · Disabled text provider integration
 
+## R41-01 cancellation regression
+
+20 December 2026 · Windows · baseline `2132f12` · fix `7bc1c09`. The new [provider tests](../tests/test_provider.py) ran against the unmodified backend first. Both cancellation cases failed on both stacks, for different reasons.
+
+| Environment | Before, explicit cancel and detected disconnect | After |
+| --- | --- | --- |
+| Project pins · Python 3.12.2, FastAPI 0.168.3, HTTPX 0.29.0, Starlette 1.11.2 | HTTP 499 with empty detail | 499 with fixed detail on both paths |
+| Isolated compatibility run · Python 3.12.2, FastAPI 0.141.1, HTTPX 0.28.1, Starlette 0.48.0 | HTTP 502 on both paths | 499 with fixed detail on both paths |
+
+The reviewer used Python 3.12.16. The compatibility run used a temporary import directory for three alternate packages and left the project environment intact. Starlette 0.48.0 looked up the default phrase in HTTPStatus, where 499 raises ValueError. The provider caught that as an upstream failure. Starlette 1.11.2 instead defaults to an empty string. Both sites now supply `Generation cancelled` explicitly.
+
+- A single persistent TestClient kept the original generation connected. A transport-start event gated the concurrent cancel. The acknowledgement was 200 with `cancelled=true`. The original response was 499. The transport finally block ran and the active registry emptied. A new confirmed ID succeeded once and duplicate submission returned 409 without another transport call.
+- A controlled request double reported disconnect only after the fake transport started. The handler raised 499 and cleaned up. This checks server behavior separately from the browser abort, which cannot reliably read a response after disconnection.
+- Compact UTF-8 input of 8,192 bytes and a total request of 9,000 bytes passed. One additional byte in either case returned 413 before dispatch. Wrong model, empty choices, incomplete finish reason, malformed content and upstream 500 returned sanitized 502.
+- From backend, `.venv/Scripts/python.exe -m pip check` passed and `-m unittest discover -s ../tests -v` passed 24/24. The compatibility run of `-m unittest discover -s ../tests -p test_provider.py -v` passed the same 10 provider checks.
+
+- From extension, `npm.cmd ls --depth=0`, `npm.cmd test` and `npm.cmd run test:library` passed. Node 24.12.0 passed 17/17 checks. TypeScript 7.1.2 and Vite 8.4.4 produced the same v0.4.1 bundle and SHA-256 recorded below. Playwright 1.66.1 on Chrome for Testing 161.0.8219.4 passed offline, recovery with full restart, simulation and library at 13:56:13, 13:56:24, 13:56:37 and 13:57:05 UTC. Repeating the packaged library suite on Chrome for Testing 116.0.5845.96 passed at 13:57:36 UTC. Both library runs included explicit browser cancellation, retry, SQLite and Unicode recovery.
+- Static checker still exited 1 with 300 lowercase `function(` matches, zero case-sensitive hits and no worker hits. Existing build and test client warnings remain. No UI changes, installed toolbar, zoom, screen reader or live service tests. All provider behavior used synthetic data and injected fake transports.
+
+## Original Phase 4.1 verification
+
 20 December 2026 · Windows · v0.4.1 · baseline `a516f76`. Tested extension tree `313b1fecf18f018a6d9105b1316fb7f29f161f3d`. Both production builds emitted `index-BPs-bAwk.js`, SHA-256 `CBF29238499487EE5FDDEC5207202DF7F0513EED99418739B8B6A2E85F6D0667`. The manifest changed only its version, retaining Chrome 116, CSP, sidePanel and loopback permissions.
 
 ## Results

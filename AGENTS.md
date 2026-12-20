@@ -4,13 +4,13 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**Codex CLI → ChatGPT Web · Phase 4.0 ready for review.** Branch `feature/phase-4-0-mock-ai` starts at verified main `510ddc6`. Review the branch against that commit. The branch is unmerged. [Setup](README.md#try-the-offline-simulation) · [QA and screenshots](docs/qa-report.md#phase-40--offline-mock-ai-workflow) · [Library contract](docs/backend-contract.md).
+**Codex CLI → ChatGPT Web · R40-01 ready for review.** Review `feature/phase-4-0-mock-ai` from `c9f910a`. The Unicode regression and correction are in `4c01693`. See [QA evidence](docs/qa-report.md#r40-01-unicode-persistence). Main remains at `510ddc6`.
 
-The optional simulation runs on the draft step. Selected text stays local. A request belongs to one session revision and selection. Acceptance appends the proposal, saves the previous text in the same Chrome write and leaves the SQLite editing base intact. No new permissions, dependencies, database changes or live services.
+The original 99 ASCII characters plus 🚀 case reproduced HTTP 422 on the draft field. The mock and preview now truncate at grapheme boundaries. All three provider fields reject unpaired surrogates. Chrome for Testing 116 and 161 both saved the accepted draft with HTTP 200, retrieved the exact 657-byte UTF-8 text and restored the original manual draft after reload. No API, schema, permissions or dependency changes.
 
-Passed 14 Python tests, 12 Node checks, production builds, dependency checks and offline, recovery, simulation and FastAPI/SQLite browser suites. Static checker exit 1 on 301 lowercase matches. Installed Chrome toolbar, screen reader and minimum Chrome version remain unverified. Link and credential filtering is heuristic. Use only permitted, non-sensitive material.
+Passed 14 Python tests, 15 Node checks, production builds, dependency checks and offline, recovery, simulation and library suites. The static checker still exits 1 on 301 lowercase matches. Installed Chrome toolbar and screen reader checks remain open. The correction prevents new malformed proposals and does not rewrite existing drafts.
 
-Next, review M01–M06 and decide whether to merge. Keep Phase 4.1 and live integrations on hold until Charlie authorizes the next scope.
+Next, review R40-01 and decide on Phase 4.0 merge readiness. The branch is unmerged. Phase 4.1 and live integrations remain on hold.
 
 ## Phase 4.0 · Offline mock AI workflow
 

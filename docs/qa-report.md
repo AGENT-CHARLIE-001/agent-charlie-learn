@@ -1,5 +1,25 @@
 # Phase 4.0 · Offline mock AI workflow
 
+## R40-01 Unicode persistence
+
+20 December 2026 · Windows · v0.4.0 · reviewed baseline `c9f910a` · correction `4c01693`. The tested extension tree was `dd4b4d68753a2ae088fb0ad52605e21a15730073`. Both builds emitted `index-BE1mL1tk.js` with SHA-256 `5530ACEA79279F423C1A8726DBD285DF79468EF256DACC0B765B5E693739ED98`.
+
+**Before the correction** the two new Node regressions failed. The provider split the rocket emoji after 99 ASCII letters and accepted an unpaired surrogate. In the packaged extension, accepting the suggestion and choosing Save to library returned HTTP 422 for `draft`.
+
+**After the correction** the [browser test](../extension/test-library.mjs) enters 99 copies of `a` followed by 🚀, edits a multilingual manual draft, runs the simulation and accepts the addition. It checks the editor and the original note and draft retrieved via FastAPI from temporary SQLite. After a reload it restores the manual text, including the decomposed accent, trailing spaces and newline, then verifies that SQLite still contains the accepted draft.
+
+| Chrome for Testing | Library suite completion (UTC) | Save | Exact retrieval | Restore |
+| --- | --- | --- | --- | --- |
+| 161.0.8219.4 | 11:33:26 | HTTP 200, v1 | 657 UTF-8 bytes | Passed |
+| 116.0.5845.96 | 11:33:53 | HTTP 200, v1 | 657 UTF-8 bytes | Passed |
+
+- In `backend`, `.venv/Scripts/python.exe -m pip check` and `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` passed with 14 tests.
+- In `extension`, `npm.cmd ls --depth=0`, `npm.cmd test` and `npm.cmd run test:library` passed. Node 24.12.0 ran 15 checks. TypeScript and Vite built for Chrome 116. Offline, recovery with restart, simulation and library suites passed on Chrome 161. For the additional minimum-version library run, Playwright 1.66.1 launched the official Chrome for Testing 116 Win64 executable with `--headless=new` in a temporary profile using the same dist directory.
+- [Node coverage](../extension/test-mock.mjs) includes 48- and 100-grapheme boundaries, joined emoji with skin tone, flags, combining accents, Hindi, Chinese and Arabic. Each response field rejects isolated high and low surrogates and reversed pairs. The existing 1,024 UTF-16 unit limit still applies to each field.
+- The static extension checker returned 1 on 301 lowercase `function(` matches, zero case-sensitive matches and zero worker matches. The existing Lucide and Starlette warnings remain. Installed Chrome toolbar, screen reader and zoom checks were not run. No existing local drafts were migrated.
+
+## Original Phase 4.0 evidence before R40-01
+
 20 December 2026 · Windows · extension 0.4.0 · baseline `510ddc6` · extension Git tree `6ffa743ac7d87d44b10739089d9dc10863200a9c`. Both production builds emitted `index-B-7g1xeg.js`, SHA-256 `8A27748D98A72FE5EE5192296A0571B74979DC1DDADEA99918D7E666198ADF08`. The manifest changed only its version.
 
 ## Phase 4.0 verification

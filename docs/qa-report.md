@@ -1,3 +1,32 @@
+# Phase 4.1 · Disabled text provider integration
+
+20 December 2026 · Windows · v0.4.1 · baseline `a516f76`. Tested extension tree `313b1fecf18f018a6d9105b1316fb7f29f161f3d`. Both production builds emitted `index-BPs-bAwk.js`, SHA-256 `CBF29238499487EE5FDDEC5207202DF7F0513EED99418739B8B6A2E85F6D0667`. The manifest changed only its version, retaining Chrome 116, CSP, sidePanel and loopback permissions.
+
+## Results
+
+| Directory | Run | Result |
+| --- | --- | --- |
+| backend | `.venv/Scripts/python.exe -m pip check` and `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` | Dependencies consistent. 20/20 passed, including 6 provider tests. Python 3.12.2, FastAPI 0.168.3, Pydantic 2.14.4, uvicorn 0.58.0. The existing HTTPX 0.29.0 pin moved to runtime requirements. |
+| extension | `npm.cmd ls --depth=0` and `npm.cmd test` | Node 24.12.0, TypeScript 7.1.2, Vite 8.4.4. Production build and 17/17 checks passed. Offline, recovery with full restart and simulation passed at 13:37:13, 13:37:23 and 13:37:35 UTC. |
+| extension | `npm.cmd run test:library` | Rebuild, temporary SQLite, FastAPI restart, mock provider and recovery passed in Chrome for Testing 161.0.8219.4 at 13:38:00 UTC. |
+| extension | Repeat library script against the same dist, overriding Playwright launch with Chrome for Testing 116.0.5845.96 Win64 and `--headless=new` | Passed at 13:38:40 UTC. Both runs used Playwright 1.66.1 with isolated persistent profiles and the packaged extension page. |
+
+## Synthetic evidence
+
+- **P01–P02** [Provider decision](providers.md). Initial tests found no adapter and the old filter blocked “tokenization”. Tests now admit educational examples and block synthetic private markers. Verified exact fixed destination, schema, model and user payload via HTTPX MockTransport, missing configuration, disabled server, denied authorization, duplicate suppression, size limits and server timeout cancellation. No real transport or credential was configured.
+- **P03** The default offline journeys observed no HTTP requests. Choosing Groq and reviewing a selection sent nothing. Changing selection invalidated confirmation. Keyboard navigation and review heading focus passed at 280 px. Each confirmed loopback body contained a fresh ID, fixed model, confirmation and just the selected kind and text. No lecture metadata, filename, unrelated input or draft accompanied it.
+- **P04** The first browser cancellation left the server busy and retry failed with 409. Explicit ID-only cancellation fixed this on both versions. Tested 503 disabled, 429 with a three-second cooldown, no automatic replay, fresh confirmation, upstream 500 and malformed output both mapped to sanitized 502, cancellation and retry. The queued selection lives only in the active review. Browser storage retains the underlying work.
+- **P05** Synthetic Unicode output with research pending survived explicit save and reload. Simulated backup failure preserved the manual draft. Successful acceptance left SQLite unchanged until an explicit save. Exact undo passed. Existing edit, A → B → A, stale result and R40-01 cases passed, including HTTP 200 and 657-byte retrieval.
+- **P06** Screenshots show the 280 px Chrome 161 panel content with synthetic input and fake responses.
+
+| Consent | Quota and retry | Comparison |
+| --- | --- | --- |
+| ![Reviewed request](phase-4-1/provider-confirm.png) | ![Local queue](phase-4-1/provider-queue.png) | ![Simulated proposal](phase-4-1/provider-review.png) |
+
+## Open checks
+
+`py check_extension.py extension/dist` exited 1. The case-insensitive heuristic matched 300 lowercase `function(` occurrences. Case-sensitive matches, other rules and worker hits were zero. Lucide directive and Starlette httpx deprecation warnings remain. Installed toolbar, permission dialogs, zoom and screen-reader use were not exercised. Heuristic screening can miss sensitive content. No hosted account access, live retention, quota, regional eligibility, billing, quality, remote cancellation or live authorization was tested. These results cover local integration only.
+
 # Phase 4.0 · Offline mock AI workflow
 
 ## R40-01 Unicode persistence

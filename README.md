@@ -29,6 +29,15 @@ One session is shared across tabs. Text, notes and image previews autosave in th
 
 If the action is missing, resolve any storage warning and review changed inputs before rebuilding. The mock requires a current, nonempty draft.
 
+## Preview a provider request
+
+Version 0.4.1 keeps **Local mock** as the default. No account or key is needed. The normal server disables hosted generation. See the [provider comparison](docs/providers.md) and [request contract](docs/backend-contract.md#provider-preview).
+
+1. Use a synthetic note such as “Explain tokenization 🚀”. From a saved, current draft choose **Simulate explanation → Groq preview**.
+2. Select permitted items and choose **Review request**. Check the destination, model, privacy notice and exact text. Changing the selection cancels confirmation. Use **Local mock** to work entirely offline.
+3. **Confirm local test** sends only the reviewed items and request controls to your local FastAPI server. The normal server reports that Groq is disabled. The automated library suite starts a separate fake transport for synthetic responses, failures and quota tests. This build cannot send a live prompt.
+4. If queued, keep the review open. At the indicated time, review and confirm again. No automatic retry occurs. Closing or reloading drops the selection and queued review, leaving the saved session intact. Accepting a suggestion uses the same backup and explicit SQLite save flow as the mock.
+
 ## Recover your work
 
 - After Chrome saves, choose **Backup session** on any step, even before creating a draft. The local JSON includes notes, saved attachment data, PDF names and sizes, and any current and previous draft.

@@ -1,4 +1,4 @@
-# Local lecture library · Phase 3.1
+# Local lecture library and provider preview
 
 One Windows user, one database and one allowed extension origin per server process. From the project root run the command displayed by **Library** when disconnected. It invokes `backend.app.main --extension-id <32 lowercase letters a–p>` with the project Python environment. No provider credentials, account, login or cloud services are involved.
 
@@ -7,6 +7,15 @@ One Windows user, one database and one allowed extension origin per server proce
 Uvicorn binds to `127.0.0.1:8765`. Chrome host access covers HTTP loopback at that address across ports. Extension CSP and the client restrict connections to port 8765. No redirects, cookies, wildcard CORS or web page integration. Each request uses POST, JSON, an exact Chrome extension Origin, a matching Host and `X-Charlie: library-v1`. Access logs and interactive API docs are off.
 
 These checks separate browser origins. The extension ID is public. Local programs can impersonate the client or server, and processes with filesystem access can read the database. Use only on a trusted machine. Do not expose this API to a LAN or deploy it as a shared service. Multi-user deployment would require authentication and per-user ownership checks.
+
+## Provider preview
+
+Both endpoints use the same loopback, Host, Origin, JSON and custom header checks as the library. No database access is required by these handlers. The CLI creates a disabled provider. An enabled test instance also requires an injected HTTPX mock transport and a separate server authorization callback. The browser cannot configure either. The test server approves only a fixed synthetic selection. Origin and a confirmation flag alone cannot authenticate a local process. There is no live transport or credential path. A separately approved live trial requires a trusted, one-use local authorization mechanism and free-tier verification first.
+
+- `POST /generate` accepts only a fresh UUID `id`, literal `confirmed: true`, model `openai/gpt-oss-20b` and 1–12 inputs containing only `kind` (note or code) and `text`. The body limit is 9,000 bytes and compact input JSON is limited to 8,192 UTF-8 bytes. The panel and server reject common private markers heuristically. Metadata, filenames, IDs, history and browser state never enter the provider messages.
+- The adapter prepares one request to the fixed [Groq endpoint](https://console.groq.com/docs/api-reference) with a static instruction, the input array, strict JSON schema and 1,024 completion token ceiling. No redirects, proxies, tools, fallback models or automatic retries. It requires a complete single choice from the selected model, a 32,768-byte response ceiling and exactly three nonblank Unicode fields (`summary`, `explanation`, `practice`), each at most 1,024 UTF-16 units. The panel validates again, labels the test, leaves research pending and checks the combined draft against the existing 1,500,000-character limit.
+- `POST /cancel` accepts only the current request ID within 128 bytes. Cancellation is best effort. The client ignores late results. Server deadline is 12 seconds, panel deadline 15 seconds. Aborting a connection alone does not reliably signal cancellation. The server permits one active job and remembers the last 256 admitted IDs in memory.
+- Statuses include 403 for denied authorization, 409 for duplicate or busy, 413/422 for invalid input, 429 with integer Retry-After seconds (60 by default), 499 for cancelled work, 502 for upstream or validation failure, 503 for disabled or missing configuration and 504 for timeout. No upstream response text is returned on failure. Cooldown is process-local and selection is panel-local. Neither is a persistent task queue. Only a new user confirmation can retry.
 
 ## Requests
 

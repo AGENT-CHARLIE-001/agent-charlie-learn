@@ -7,19 +7,23 @@ export type Entry = Pick<Session, 'course' | 'section' | 'lecture'> & Base & { u
 export class Offline extends Error {}
 export class UnknownWrite extends Error {}
 
+export function loopback(action: string, body: string, signal: AbortSignal) {
+  return fetch('http://127.0.0.1:8765/' + action, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Charlie': 'library-v1' },
+    body,
+    signal,
+    credentials: 'omit',
+    redirect: 'error',
+  })
+}
+
 async function request<T>(action: string, data: object): Promise<T> {
   const body = encodeRequest(data)
   const writing = action === 'save' || action === 'delete'
   let response
   try {
-    response = await fetch('http://127.0.0.1:8765/' + action, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Charlie': 'library-v1' },
-      body,
-      signal: AbortSignal.timeout(5000),
-      credentials: 'omit',
-      redirect: 'error',
-    })
+    response = await loopback(action, body, AbortSignal.timeout(5000))
     if (response.ok) return await response.json()
   } catch {
     if (writing) throw new UnknownWrite()
@@ -70,7 +74,10 @@ export async function open(entry: Entry): Promise<Session> {
 
 export function save(session: Session, previous?: Base) {
   validateSession(session)
-  return request<Entry>('save', { session: snapshot(session), replace: previous && revision(previous) })
+  return request<Entry>('save', {
+    session: snapshot(session),
+    replace: previous && revision(previous),
+  })
 }
 
 export const remove = (entry: Entry) => request('delete', revision(entry))

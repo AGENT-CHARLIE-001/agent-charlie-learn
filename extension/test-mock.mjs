@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { choices, payload, mock, generate, addition, excerpt } from './src/services/mock.ts'
+import { choices, payload, generate, addition, excerpt } from './src/services/generation.ts'
+import { mock } from './src/services/mock.ts'
 
 const session = {
   url: 'https://example.invalid/private',
@@ -46,7 +47,10 @@ test('reject unpaired surrogates in every provider field', async () => {
   for (const field of Object.keys(valid)) {
     for (const malformed of ['\ud83d', 'a\udc00b', '\udc00\ud800']) {
       const provider = async () => ({ ...valid, [field]: malformed })
-      await assert.rejects(generate(provider, selected, new AbortController().signal), /Invalid response/)
+      await assert.rejects(
+        generate(provider, selected, new AbortController().signal),
+        /Invalid response/,
+      )
     }
   }
 })
@@ -60,8 +64,12 @@ test('only explicitly selected safe note bodies and code reach the provider', ()
   ])
 })
 test('exclude link and credential markers without excluding ordinary source code', () => {
-  const notes = ['API_KEY=sample', '10.0.0.1/admin', 'internal.invalid/private', 'x'.repeat(20000)]
-    .map(body => ({ body, time: '' }))
+  const notes = [
+    'API_KEY=sample',
+    '10.0.0.1/admin',
+    'internal.invalid/private',
+    'x'.repeat(20000),
+  ].map((body) => ({ body, time: '' }))
   const safe = payload(choices({ notes, files: [] }), new Set([0, 1, 2, 3]))
   assert.deepEqual(safe, [{ kind: 'note', text: notes[3].body }])
 })
@@ -95,4 +103,27 @@ test('timeout and cancel settle even when the provider ignores abort', async () 
   const pending = generate(slow, selected, request.signal)
   request.abort()
   await assert.rejects(pending, { name: 'AbortError' })
+})
+
+test('educational terms are distinct from sensitive markers', () => {
+  const notes = ['Explain tokenization', 'A tokenizer', 'token=example', 'Bearer sample'].map(
+    (body) => ({ body, time: '' }),
+  )
+  assert.deepEqual(
+    choices({ notes, files: [] }).map((item) => Boolean(item.input)),
+    [true, true, false, false],
+  )
+})
+
+test('shared boundary blocks private inputs and strips metadata before dispatch', async () => {
+  const seen = []
+  const provider = async (inputs) => {
+    seen.push(inputs)
+    return { summary: 'A', explanation: 'B', practice: 'C' }
+  }
+  const signal = new AbortController().signal
+  for (const text of ['https://private.invalid', 'gsk_syntheticexample', '\ud800', ' '])
+    await assert.rejects(generate(provider, [{ kind: 'note', text }], signal))
+  await generate(provider, [{ kind: 'code', text: 'print(1)', name: 'private.py' }], signal)
+  assert.deepEqual(seen, [[{ kind: 'code', text: 'print(1)' }]])
 })

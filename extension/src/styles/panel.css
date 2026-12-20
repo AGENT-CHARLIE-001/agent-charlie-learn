@@ -112,3 +112,9 @@ footer button { color: #c5d7ec; }
 .mock .primary { margin-top: 12px; font-size: 14px; }
 main:has(.mock) .dock { position: static; }
 .mock .payload { max-height: 26rem; }
+
+.modes { display: flex; gap: 4px; margin: 10px 0; padding: 3px; border-radius: 10px; background: #080f1e; }
+.modes button { flex: 1; border-radius: 7px; font-size: 13px; color: #afc1db; }
+.modes [aria-pressed=true] { color: var(--cyan); background: #19385a; }
+.privacy { border-left: 2px solid #ffd18f; padding-left: 10px; }
+.privacy p, .privacy code { font-size: 13px; }

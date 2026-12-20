@@ -20,12 +20,16 @@ const dir = await mkdtemp(join(tmpdir(), 'charlie-test-'))
 const db = join(dir, 'fixture.sqlite')
 let server
 
-async function start(id) {
-  server = spawn(python, ['-m', 'backend.app.main', '--extension-id', id], {
-    cwd: join(base, '..'),
-    env: { ...process.env, CHARLIE_DB: db },
-    windowsHide: true,
-  })
+async function start(id, fake = false) {
+  server = spawn(
+    python,
+    fake ? ['-m', 'tests.provider_server', id] : ['-m', 'backend.app.main', '--extension-id', id],
+    {
+      cwd: join(base, '..'),
+      env: { ...process.env, CHARLIE_DB: db },
+      windowsHide: true,
+    },
+  )
   await new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(Error('Backend startup timed out')), 15000)
     server.once('error', reject)
@@ -378,7 +382,10 @@ with sqlite3.connect(sys.argv[1]) as conn:
   await page.evaluate(() => window.releaseMock())
   await button('Simulate explanation').waitFor()
   assert.equal(await button('Accept addition').count(), 0)
-  assert.equal(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).draft, key), corrected.session.draft)
+  assert.equal(
+    await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).draft, key),
+    corrected.session.draft,
+  )
   assert.equal(await draft.inputValue(), corrected.session.draft.replace(/\r\n?/g, '\n'))
   // R40-01. Exercise the production provider and the real HTTP and SQLite boundary.
   const boundary = 'a'.repeat(99) + '🚀'
@@ -398,7 +405,7 @@ with sqlite3.connect(sys.argv[1]) as conn:
   await click('Accept addition')
   const expected = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).draft, key)
   await click('Library')
-  const saving = page.waitForResponse(response => response.url().endsWith('/save'))
+  const saving = page.waitForResponse((response) => response.url().endsWith('/save'))
   await click('Save to library')
   const response = await saving
   const body = await response.json()
@@ -416,8 +423,123 @@ with sqlite3.connect(sys.argv[1]) as conn:
   await click('Restore previous draft')
   assert.equal(await draft.inputValue(), manual)
   assert.equal((await api('open', { id: body.id })).session.draft, expected)
-  console.log('R40-01 save HTTP', response.status(), 'version', retrieved.version,
-    'exact UTF-8 bytes', Buffer.byteLength(expected), 'manual draft restored')
+  console.log(
+    'R40-01 save HTTP',
+    response.status(),
+    'version',
+    retrieved.version,
+    'exact UTF-8 bytes',
+    Buffer.byteLength(expected),
+    'manual draft restored',
+  )
+  // P03–P05. Default server refuses generation. Test server accepts one synthetic selection.
+  await page.setViewportSize({ width: 280, height: 720 })
+  await click('Back')
+  await click('Back')
+  await field('Personal notes').fill('Explain tokenization 🚀')
+  await click('Preview inputs')
+  accept()
+  await click('Create draft')
+  await draft.fill(manual)
+  const requests = []
+  page.on('request', (req) => {
+    if (req.url().endsWith('/generate')) requests.push(req.postDataJSON())
+  })
+  const press = (name) => button(name).press('Enter')
+  const confirmTest = async () => {
+    await press('Review request')
+    await press('Confirm local test')
+  }
+  async function choose() {
+    await press('Simulate explanation')
+    await press('Groq preview')
+    await page.getByRole('checkbox').first().press('Space')
+  }
+  async function shot(name) {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    await page.locator('.mock').screenshot({ path: join(base, 'test-output', name + '.png') })
+  }
+  await choose()
+  await press('Review request')
+  assert.ok(await page.locator('.mock h2').evaluate((el) => document.activeElement === el))
+  await shot('provider-confirm')
+  await page.getByRole('checkbox').first().press('Space')
+  assert.equal(await button('Confirm local test').count(), 0)
+  await page.getByRole('checkbox').first().press('Space')
+  assert.equal(requests.length, 0)
+  await confirmTest()
+  await page.getByText(/Groq is disabled/).waitFor()
+  await stop()
+  await start(id, true)
+  const beforeTest = await api('list')
+  await confirmTest()
+  await page.getByText(/Queued locally/).waitFor()
+  await shot('provider-queue')
+  assert.ok(await button('Review request').isDisabled())
+  await page.waitForFunction(() => !document.querySelector('.mock .primary').disabled)
+  assert.equal(requests.length, 2)
+  for (const status of [500, 'invalid']) {
+    const result = page.waitForResponse((r) => r.url().endsWith('/generate'))
+    await confirmTest()
+    assert.equal((await result).status(), 502, String(status))
+    await page.getByText(/No verified response/).waitFor()
+    assert.ok(!(await page.locator('body').innerText()).includes('synthetic-canary'))
+  }
+  await confirmTest()
+  await button('Cancel request').waitFor()
+  await page.waitForTimeout(300)
+  const cancelling = page.waitForResponse((r) => r.url().endsWith('/cancel'))
+  await press('Cancel request')
+  const cancelled = await cancelling
+  assert.deepEqual(cancelled.request().postDataJSON(), { id: requests.at(-1).id })
+  assert.equal(cancelled.status(), 200)
+  await page.getByText(/Cancelled locally/).waitFor()
+  await confirmTest()
+  await button('Accept addition').waitFor()
+  await shot('provider-review')
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+    window.restoreWrite = () => {
+      Storage.prototype.setItem = write
+    }
+  })
+  await press('Accept addition')
+  await button('Retry save').waitFor()
+  assert.equal(await draft.inputValue(), manual)
+  await page.evaluate(() => window.restoreWrite())
+  await press('Retry save')
+  await choose()
+  await confirmTest()
+  await press('Accept addition')
+  const proposed = await draft.inputValue()
+  assert.ok(proposed.includes('Tokens 🚀') && proposed.includes('Research: Pending'))
+  assert.deepEqual(await api('list'), beforeTest)
+  assert.equal(requests.length, 7)
+  assert.equal(new Set(requests.map((r) => r.id)).size, requests.length)
+  for (const { id: requestId, ...payload } of requests) {
+    assert.ok(requestId)
+    assert.deepEqual(payload, {
+      model: 'openai/gpt-oss-20b',
+      confirmed: true,
+      inputs: [{ kind: 'note', text: 'Explain tokenization 🚀' }],
+    })
+  }
+  await click('Library')
+  accept()
+  await click('Save to library')
+  await page.getByText('Saved to SQLite', { exact: true }).waitFor()
+  assert.equal((await api('open', { id: body.id })).session.draft, proposed)
+  await click('Close library')
+  await page.reload()
+  accept()
+  await click('Restore previous draft')
+  assert.equal(await draft.inputValue(), manual)
+  console.log(
+    'PASS disabled provider, consent, quota, retry, failure, cancellation, backup and undo',
+  )
   assert.deepEqual(errors, [])
   console.log(
     'PASS Chrome / FastAPI / SQLite',

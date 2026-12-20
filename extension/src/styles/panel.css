@@ -98,3 +98,17 @@ footer button { color: #c5d7ec; }
 .recovery { padding-left: 10px; border-left: 3px solid #ffbdac; margin-bottom: 8px; }
 .recovery button, .recovery p { font-size: 13px; }
 .dock { max-height: 65dvh; overflow: auto; padding-inline: 3px; margin-inline: -3px; }
+.simulate { margin-top: 10px; border: 1px solid #325277; border-radius: 9px; width: 100%; }
+.mock { border-color: #356084; }
+.mock svg, .mock h3 { color: var(--cyan); }
+.mock h3 { margin-top: 14px; font-size: 14px; font-weight: 600; }
+.mock label { display: flex; gap: 9px; align-items: flex-start; cursor: pointer; }
+.mock input { flex: none; width: 17px; height: 17px; margin: 3px 0; accent-color: var(--cyan); }
+.mock label:has(:disabled) { cursor: default; color: #afc1db; }
+.mock pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 9rem; }
+.mock .addition { max-height: none; color: #a0f4db; border-color: #27615e; }
+.mock p { margin: 7px 0; }
+.mock h2:focus { outline: none; }
+.mock .primary { margin-top: 12px; font-size: 14px; }
+main:has(.mock) .dock { position: static; }
+.mock .payload { max-height: 26rem; }

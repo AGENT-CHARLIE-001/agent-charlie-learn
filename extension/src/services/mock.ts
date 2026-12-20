@@ -32,6 +32,17 @@ export function payload(options: Choice[], selected: Set<number>) {
   return options.flatMap(({ input }, i) => (input && selected.has(i) ? [input] : []))
 }
 
+const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' })
+
+export function excerpt(text: string, limit: number, suffix = '') {
+  if (text.length <= limit) return text
+  let count = 0
+  for (const { index } of graphemes.segment(text)) {
+    if (count++ === limit) return text.slice(0, index) + suffix
+  }
+  return text
+}
+
 export const mock: Provider = async (inputs, signal) => {
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(resolve, 900)
@@ -44,7 +55,6 @@ export const mock: Provider = async (inputs, signal) => {
       { once: true },
     )
   })
-  const lines = inputs.map(({ text }) => text.trim().split(/\r?\n/, 1)[0].slice(0, 100))
   const port = inputs.map(({ text }) => text.match(/\bEXPOSE\s+(\d{1,5})\b/i)?.[1]).find(Boolean)
   if (port)
     return {
@@ -57,6 +67,7 @@ export const mock: Provider = async (inputs, signal) => {
         ' when starting the container.',
       practice: 'How would you map host port 8080 to container port ' + port + '?',
     }
+  const lines = inputs.slice(0, 2).map(({ text }) => excerpt(text.trim().split(/\r?\n/, 1)[0], 100))
   const topic = '“' + lines[0] + '”'
   return {
     summary: 'Focus on ' + topic + (lines.length > 1 ? ' alongside “' + lines[1] + '”' : '') + '.',
@@ -103,6 +114,8 @@ export async function generate(
           Object.hasOwn(result, key) &&
           typeof value === 'string' &&
           value.length <= 1024 &&
+          // Unicode mode treats a valid surrogate pair as one code point outside this range.
+          !/[\uD800-\uDFFF]/u.test(value) &&
           value.trim()
         )
       })

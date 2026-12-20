@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
-import { choices, payload, mock, generate, addition } from '../services/mock'
+import { choices, payload, mock, generate, addition, excerpt } from '../services/mock'
 import { limits } from '../services/limits'
 import type { Session } from '../services/session'
 
@@ -101,8 +101,7 @@ export function MockReview({ session, close, accept }: Props) {
                 {reason && <span className="muted"> · {reason}</span>}
                 {input && (
                   <span className="block muted font-normal">
-                    {input.text.slice(0, 48)}
-                    {input.text.length > 48 && '…'}
+                    {excerpt(input.text, 48, '…')}
                   </span>
                 )}
               </span>

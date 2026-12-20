@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { choices, payload, mock, generate, addition } from './src/services/mock.ts'
+import { choices, payload, mock, generate, addition, excerpt } from './src/services/mock.ts'
 
 const session = {
   url: 'https://example.invalid/private',
@@ -18,6 +18,39 @@ const session = {
 }
 const options = choices(session)
 const selected = payload(options, new Set([0, 5, 6, 7, 8, 99]))
+test('keep grapheme clusters whole at both preview and generation limits', () => {
+  for (const limit of [48, 100]) {
+    for (const cluster of ['🚀', '👩🏽‍💻', '🇮🇳', 'e\u0301']) {
+      const exact = 'a'.repeat(limit - 1) + cluster
+      assert.equal(excerpt(exact, limit, '…'), exact)
+      assert.equal(excerpt(exact + 'next', limit, '…'), exact + '…')
+    }
+  }
+})
+
+test('keep an emoji at position 100 and multilingual text intact in generated Markdown', async () => {
+  const boundary = 'a'.repeat(99) + '🚀'
+  const multilingual = 'हिन्दी 中文 العربية café'
+  const inputs = [boundary + 'omit', multilingual].map((text) => ({ kind: 'note', text }))
+  const result = await generate(mock, inputs, new AbortController().signal)
+  for (const value of Object.values(result)) {
+    assert.ok(value.includes(boundary))
+    assert.ok(!value.includes('omit'))
+  }
+  assert.ok(result.summary.includes(multilingual))
+  assert.equal(Buffer.from(addition(result)).toString(), addition(result))
+})
+
+test('reject unpaired surrogates in every provider field', async () => {
+  const valid = { summary: '🚀', explanation: '概要', practice: 'प्रश्न' }
+  for (const field of Object.keys(valid)) {
+    for (const malformed of ['\ud83d', 'a\udc00b', '\udc00\ud800']) {
+      const provider = async () => ({ ...valid, [field]: malformed })
+      await assert.rejects(generate(provider, selected, new AbortController().signal), /Invalid response/)
+    }
+  }
+})
+
 test('only explicitly selected safe note bodies and code reach the provider', () => {
   assert.deepEqual(payload(options, new Set()), [])
   assert.deepEqual(payload(options, new Set([2, 3, 4, 6, 7, 8])), [])

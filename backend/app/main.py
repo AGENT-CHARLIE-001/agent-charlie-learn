@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from .database.library import Conflict, Library
+from .provider import Provider
 
 
 class Model(BaseModel):
@@ -94,12 +95,15 @@ def failure(status):
     return JSONResponse({"error": status}, status_code=status)
 
 
-def create_app(path: Path, extension_id: str):
+def create_app(path: Path, extension_id: str, *, provider: Provider | None = None):
     if not re.fullmatch("[a-p]{32}", extension_id):
         raise ValueError("Expected the 32-letter extension ID shown in Chrome")
     origin = "chrome-extension://" + extension_id
     library = Library(path)
     app = FastAPI(openapi_url=None)
+    provider = provider or Provider()
+    app.post("/generate")(provider.generate)
+    app.post("/cancel")(provider.cancel)
 
     @app.middleware("http")
     async def local_only(request: Request, call_next):
@@ -110,7 +114,8 @@ def create_app(path: Path, extension_id: str):
         if headers.get("content-type") != "application/json":
             return failure(415)
         length = headers.get("content-length", "")
-        if not re.fullmatch("[0-9]{1,7}", length) or int(length) > 4_500_000:
+        limit = {"/generate": 9000, "/cancel": 128}.get(request.url.path, 4_500_000)
+        if not re.fullmatch("[0-9]{1,7}", length) or int(length) > limit:
             return failure(413)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"

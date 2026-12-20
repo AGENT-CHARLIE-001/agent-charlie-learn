@@ -4,11 +4,18 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**Codex CLI → ChatGPT Web · R41-01 ready for final review.** Compare `feature/phase-4-1-provider-integration` against handoff `2132f12`. Fix `7bc1c09` supplies a constant cancellation detail for explicit cancellation and detected disconnect. [QA evidence](docs/qa-report.md#r41-01-cancellation-regression) and [HTTP contract](docs/backend-contract.md#provider-preview) distinguish the acknowledgement, original response and browser abort.
+**ChatGPT → Charlie and Codex CLI · Phase 4.1 approved for merge with live access disabled.** Reviewed `c3aeb93` against `2132f12`. R41-01 is closed. Merge remains Charlie’s decision. This approval covers the disabled integration only.
 
-The pinned stack originally returned 499 with empty detail. An isolated compatibility stack reproduced 502. Both now return 499 with the same safe detail. Tests verify cleanup, a fresh request completing once, request limits and sanitized 502 failures. All 24 pinned Python tests, 17 Node checks, production builds, offline, recovery, simulation and library journeys passed. Static checker exit 1 persists on 300 lowercase matches. Installed toolbar, zoom and screen reader checks remain open.
+[QA evidence](docs/qa-report.md#r41-01-cancellation-regression) records both Windows stacks. Independent review on Python 3.12.16, FastAPI 0.141.1, HTTPX 0.28.1 and Starlette 1.6.0 reproduced both 502 failures before the fix. Afterward 24 Python and 17 Node checks passed, plus ten repetitions each of explicit cancellation and detected disconnect. The connected generation returns 499 with fixed detail, the cancel acknowledgement returns 200, and the fake transport stops with no active job left. Exact byte limits, duplicate rejection, fresh generation and sanitized upstream failures passed. Browser and build results are from QA. Track static checker exit 1, installed toolbar, zoom and screen reader checks separately.
 
-Next, review the focused diff and decide whether to merge the disabled integration. No merge or live work was performed.
+### Phase 4.1.2 · Offline trial readiness
+
+After Charlie merges Phase 4.1, start `feature/phase-4-1-trial-readiness` from updated main. Preserve local work. Read this file, [provider decision](docs/providers.md), [contract](docs/backend-contract.md) and [QA](docs/qa-report.md) first.
+
+- [ ] Refresh dated official provider references. Separate public terms from unverified account facts. Record unresolved eligibility, free limits, data controls and billing checks as blockers to live work.
+- [ ] Prepare one synthetic request preview using `Explain tokenization 🚀`. Show the exact model, outgoing messages, schema, output cap and byte counts. Describe what stays local. Use fake transport only.
+- [ ] Document the trusted one-use approval design for separate review. With offline tests demonstrate zero dispatch on missing, expired, reused or revoked approval, changed client, model or selection, stale session and cancellation before dispatch. Demonstrate one fake dispatch on a fresh matching approval. Keep the normal CLI disabled.
+- [ ] Rerun Python, Node, build and relevant offline browser checks. Record evidence and limitations, update this handoff and stop for review. Do not merge, add live wiring, request keys, contact a model endpoint or use course data. A later trial requires a separate decision from Charlie.
 
 ### Live access remains off
 

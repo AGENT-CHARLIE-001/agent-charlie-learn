@@ -22,6 +22,9 @@ One session is shared across tabs. Text, notes and image previews autosave in th
 
 ## Recover your work
 
+- After Chrome saves, choose **Backup session** on any step, even before creating a draft. The local JSON includes notes, saved attachment data, PDF names and sizes, and any current and previous draft.
+- If an older library session contains a timestamp with non-ASCII digits, open **Capture notes** and use digits 0–9 (for example, `01:02` or `01:01:02`) or clear the timestamp. Review any draft changes before saving again.
+
 - **Chrome could not save this session** means edits are in memory. Keep the panel open, choose **Download recovery JSON**, then **Retry save**. The download contains the active session, any previous draft and stored attachments, including image data. It excludes PDF contents. Markdown is a separate export. Rebuilding stops if Chrome cannot persist the backup.
 - **Session unavailable** means the stored session could not be loaded. Download the original before resetting. If malformed, the file may need manual repair. **Retry load** rereads storage. **Reset session** requires confirmation and leaves SQLite intact. Open Library after reset.
 - Keep recovery files private. This build has no JSON import. You can read the file locally to recover text and reattach original files. Never enter credentials in notes, files or URLs.

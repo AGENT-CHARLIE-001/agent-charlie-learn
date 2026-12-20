@@ -27,6 +27,9 @@ Owner — Codex CLI. Start with [AGENTS.md](../../AGENTS.md) and the [review](..
 
 ## Verification and handoff
 
+- [x] **R31-01 / T04** Verify keyboard JSON backup after normal autosave on all four steps, including content, privacy, unchanged storage and 280 px layout.
+- [x] **R31-02 / T08** Verify matching ASCII timestamp rules and explicit correction of earlier SQLite records. See [regressions and screenshots](../qa-report.md#review-corrections).
+
 - [x] Follow [setup](../../README.md). Run the pinned backend tests and dependency checks. From extension run npm.cmd test and npm.cmd run test:library, including a production build. Investigate the static checker's Function warning and document the exact result without suppressing checks.
 - [x] Update [QA](../qa-report.md), [backend contract](../backend-contract.md) and setup instructions where affected. Include commands, versions, regression evidence, screenshots of changed UI, outstanding warnings and unrun checks. Separate simulated behavior from actual Chrome and SQLite results.
 - [x] Replace only the current handoff in AGENTS.md and append decisions as needed. Include branch, changes, tests, limitations and next reviewer. Commit focused changes. Push only the feature branch when authorized. Return commit IDs, changed files and remaining issues to Charlie. Do not merge or start Phase 4.

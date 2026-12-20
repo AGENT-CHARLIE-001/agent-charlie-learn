@@ -31,6 +31,8 @@ After a lost response, read the list again. For a save, inspect the current snap
 
 ## Validation
 
+On writes, a timestamp may be empty or use ASCII digits in `mm:ss` or `hh:mm:ss` form. Minutes allow one or two digits (0–59), seconds require two (00–59), and optional hours use one or more digits within the overall length limit. A mixed-digit value such as `01:0२` returns HTTP 422. Reading a previously accepted SQLite value preserves its exact text. Rejected writes leave the payload and version unchanged.
+
 The serialized JSON body, including the replacement descriptor, may use at most 4,500,000 UTF-8 bytes. The overall request limit wins. There is no per-user rate quota. Character limits count Unicode code points.
 
 | Field | Limit |

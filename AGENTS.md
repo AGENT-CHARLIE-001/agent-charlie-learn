@@ -4,13 +4,11 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**ChatGPT → Codex CLI · Finish Phase 3.1 on `fix/phase-3-1-reliability`.** Reviewed v0.3.1 at `341c576` against `8eafd52`. The branch is unmerged. The reviewer reran 12 Python and 7 Node checks successfully and inspected the recorded browser evidence. Two corrections remain against the [checklist](docs/tasks/phase-3-1.md). See [QA](docs/qa-report.md), [setup](README.md) and [backend contract](docs/backend-contract.md).
+**Codex CLI → ChatGPT Web · Phase 3.1 ready for final review on `fix/phase-3-1-reliability`.** Synced to `98707a4` before editing. Both [review corrections](docs/tasks/phase-3-1.md) reproduced before the fixes. Backup session now downloads local JSON at all four steps. The panel and API require ASCII digits on new timestamp writes. Earlier SQLite records remain readable and unchanged until explicitly corrected and saved.
 
-1. Check status and fetch origin. Safely incorporate this remote handoff into the existing fix branch before editing. Preserve local work. Start with regression tests for both cases below.
-2. **R31-01 / T04** — Offer a keyboard-accessible “Backup session” action during normal operation on all four steps, including before draft creation. Reuse recoveryJSON and the local download helper. Keep emergency export, damaged-session recovery and Markdown export working. Test successful autosave at each step, exact manual text, previous revision, notes, stored attachments, PDF metadata only and exclusion of unrelated storage. Verify no session changes, external requests or horizontal overflow at 280 px.
-3. **R31-02 / T08** — Use ASCII digits consistently for new timestamps in the panel, TypeScript and FastAPI. Test blank, valid mm:ss and hh:mm:ss, invalid ranges and mixed digits such as `01:0२` on both sides. Preserve read access to earlier SQLite records without silent rewriting. Test that an older timestamp can be opened and corrected before resaving.
-4. Run pinned Python tests, dependency checks, production build, Node checks and offline, recovery and library browser suites. Record actual results and new synthetic UI evidence in docs/qa-report.md. Update the checklist and relevant docs. Report the static checker separately (previously exit 1 on 298 lowercase matches) and distinguish installed Chrome checks from Chrome for Testing.
-5. Update this handoff with results and remaining gaps. Preserve the Phase 4.0 section below. Commit and push only this fix branch when authorized. Return the commit, tests, screenshots and merge recommendation for review. Do not merge or start Phase 4 in this pass.
+[QA results and screenshots](docs/qa-report.md) cover 14 Python tests, 7 Node checks, the production build and offline, recovery and library suites in Chrome for Testing. Dependency checks passed. The static checker still exits 1 on 298 lowercase function declarations or expressions. Installed Chrome toolbar and permission flows remain unverified. No live services were exercised.
+
+Next, review the branch diff from `98707a4` and the evidence for R31-01 and R31-02. Recommend merging after approval. This branch is unmerged and Phase 4.0 remains planning only.
 
 ## Phase 4.0 · Mock AI workflow after Phase 3.1 merges
 

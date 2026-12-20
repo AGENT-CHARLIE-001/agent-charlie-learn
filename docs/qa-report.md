@@ -2,7 +2,20 @@
 
 20 December 2026 IST · Windows · v0.3.1 · [review baseline](reviews/phase-3-review.md) · [checklist](tasks/phase-3-1.md). Synthetic Docker fixtures, temporary browser profiles and a temporary SQLite file only. The manifest diff changes only the version. No provider, course access, cloud sync or Notion calls.
 
-## Verification
+## Review corrections
+
+20 December 2026 IST · v0.3.1 · baseline `98707a4`. Before the changes, the normal backup action was missing on the first step and the API accepted `01:0२` with HTTP 200. Both regressions now pass.
+
+- **R31-01** After successful autosave, Enter downloaded the expected session JSON and retained keyboard focus at each step. Checks covered exact manual and previous draft text, notes, stored attachments, PDF metadata only, unrelated storage exclusion, unchanged session data, no HTTP requests and no horizontal overflow at 280 px. See [step 1](phase-3-1/backup-step-0.png), [step 2](phase-3-1/backup-step-1.png), [step 3](phase-3-1/backup-step-2.png) and [step 4](phase-3-1/backup-step-3.png).
+- **R31-02** TypeScript and API tests covered blank, minute and hour formats, invalid ranges and mixed digits. Reading a seeded v7 record preserved its payload. An unchanged invalid write returned 422 without advancing the version. The [library guidance](phase-3-1/legacy-timestamp.png) directed the user to Capture notes. Explicit correction to `01:02`, rebuild and save produced v8.
+
+Reran the commands listed below. Python passed 14/14, Node passed 7/7, and TypeScript and Vite production builds passed. The pinned Python environment, pip check and npm ls --depth=0 passed. The Lucide directive and Starlette httpx deprecation warnings remain. Offline, recovery (including restart) and real FastAPI/SQLite library suites passed in Chrome for Testing 161.0.8219.4 with Playwright 1.66.1. The packaged page was exercised in temporary profiles. Installed Chrome toolbar and permission flows were not tested. No live services were used.
+
+The 30 autosaves with a 1,267,085-byte session measured 8.55 ms median, 14.3 ms p95 and 24.1 ms maximum. The 1.45M draft took 262 ms. These are single-run observations.
+
+**Separate static check** — `check_extension.py extension/dist` exited 1. The case-insensitive rule matched 298 lowercase `function(` occurrences in `index-BzCDqA8J.js` and zero with case sensitivity enabled. Other patterns and the worker had zero matches. Bundle SHA-256 was `749D0D36EFBCF4F9CA9D010E3BB78E2E7DA96623D50B119ACE4D91522762E20A`.
+
+## Original Phase 3.1 verification before review corrections
 
 | Directory | Command | Final result |
 | --- | --- | --- |

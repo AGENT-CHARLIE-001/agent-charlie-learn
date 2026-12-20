@@ -1,3 +1,34 @@
+# Phase 4.0 · Offline mock AI workflow
+
+20 December 2026 · Windows · extension 0.4.0 · baseline `510ddc6` · extension Git tree `6ffa743ac7d87d44b10739089d9dc10863200a9c`. Both production builds emitted `index-B-7g1xeg.js`, SHA-256 `8A27748D98A72FE5EE5192296A0571B74979DC1DDADEA99918D7E666198ADF08`. The manifest changed only its version.
+
+## Phase 4.0 verification
+
+| Directory | Command | Observed result |
+| --- | --- | --- |
+| backend | `.venv/Scripts/python.exe -m pip check` and `-m pip freeze` | No broken requirements. Python 3.12.2, FastAPI 0.168.3, Pydantic 2.14.4, uvicorn 0.58.0 and httpx 0.29.0. |
+| backend | `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` | All 14 passed, including feasibility and SQLite regression tests. |
+| extension | `npm.cmd ls --depth=0` and `npm.cmd test` | Dependencies present. Node 24.12.0, TypeScript 7.1.2 and Vite 8.4.4. Production build and 12 Node checks passed. Offline editing, recovery with restart and simulation passed at 09:19:51, 09:20:01 and 09:20:14 UTC. |
+| extension | `npm.cmd run test:library` | Rebuild and real FastAPI/SQLite suite passed at 09:20:32 UTC. Temporary database and server restart included. |
+
+Playwright 1.66.1 loaded the production extension into isolated persistent profiles using headless Chrome for Testing 161.0.8219.4. The extension page was discovered through its worker. Synthetic Docker inputs only. The offline simulation suite ran before launching FastAPI, with the context offline and zero HTTP requests or page errors observed.
+
+- **M01** Nothing selected initially. Keyboard selection and exact JSON matched one note and the Dockerfile. Unselected notes, lecture URL, timestamps stored separately, file names, history, images, PDF contents and flagged items were excluded. The manual Create draft and export path still passed.
+- **M02** The initial test failed on the missing mock module. The implemented provider returned repeatable Docker output. Empty input, malformed types, blank fields, extra fields and oversize fields were rejected. Only three nonempty strings up to 1,024 UTF-16 units each are displayed.
+- **M03** Verified duplicate activation starts one job, cancel, forced timeout, retry, selection and draft changes, clear, reload, a second window and stale acceptance before a storage event. A timer held across SQLite lecture switches A → B → A could not restore a proposal. Unit tests also use a provider that ignores cancellation. The timeout test shortened the eight-second timer to 75 ms in the test page.
+- **M04** Discard and simulated quota failure preserved the original draft, backup and base. Acceptance retained the editing version, left SQLite v1 unchanged and marked the browser draft unsynced. Reload and restore returned exact text including whitespace. Windows textarea display normalizes CRLF to LF. After the initial comparison failed, the test checks stored text exactly and normalizes only the display expectation.
+- **M05–M06** Keyboard activation, focus after discard and acceptance, and 280 px overflow checks passed. The first screenshots showed the sticky export bar obscuring review controls. It now scrolls with the page during review. Screenshots below show the simulation region and accepted editor. Recovery autosave samples for a 1,267,085-byte session measured 8.1 ms median, 10.6 ms p95 and 11.6 ms maximum over 30 inputs.
+
+| Input selection | Proposal comparison | Accepted draft |
+| --- | --- | --- |
+| ![Selected Docker text](phase-4-0/mock-input.png) | ![Review proposed addition](phase-4-0/mock-compare.png) | ![Focused editor with restore and unsaved library status](phase-4-0/mock-accepted.png) |
+
+## Phase 4.0 limitations
+
+The unmodified extension builder checker `py check_extension.py extension/dist` exited 1. Pattern counts were 0, 0, 301, 0 for the production bundle and all zero for the worker. All 301 hits were lowercase `function(` with zero case-sensitive matches. The Lucide directive and Starlette httpx warnings remain.
+
+Common link and credential markers are filtered heuristically. Review selections manually. The mock is template-based and has no visual analysis or research. The existing Chrome storage guard cannot make simultaneous cross-window writes atomic. Installed Chrome toolbar, permissions, minimum Chrome 116, screen reader and browser zoom were not tested. No live provider, Udemy, research or publishing integration was exercised.
+
 # Phase 3.1 · Reliability and recovery
 
 20 December 2026 IST · Windows · v0.3.1 · [review baseline](reviews/phase-3-review.md) · [checklist](tasks/phase-3-1.md). Synthetic Docker fixtures, temporary browser profiles and a temporary SQLite file only. The manifest diff changes only the version. No provider, course access, cloud sync or Notion calls.

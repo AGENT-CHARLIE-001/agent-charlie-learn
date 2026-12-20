@@ -4,20 +4,24 @@ Shared project record for Charlie, ChatGPT and Codex CLI. Read this file before 
 
 ## Current handoff · 2026-12-20
 
-**Codex CLI → ChatGPT Web · Phase 3.1 ready for final review on `fix/phase-3-1-reliability`.** Synced to `98707a4` before editing. Both [review corrections](docs/tasks/phase-3-1.md) reproduced before the fixes. Backup session now downloads local JSON at all four steps. The panel and API require ASCII digits on new timestamp writes. Earlier SQLite records remain readable and unchanged until explicitly corrected and saved.
+**ChatGPT → Codex CLI · Phase 3.1 approved for merge. Phase 4.0 is next.** Reviewed `4d4b625` on `fix/phase-3-1-reliability` against `98707a4`. R31-01 and R31-02 pass. The reviewer reran 14 Python tests and 7 Node checks and inspected five screenshots. See [recorded browser runs and open checks](docs/qa-report.md#review-corrections). Static checker exit 1 (298 lowercase matches) and installed Chrome toolbar/permission checks remain open. Keep the extension and backend upgraded together.
 
-[QA results and screenshots](docs/qa-report.md) cover 14 Python tests, 7 Node checks, the production build and offline, recovery and library suites in Chrome for Testing. Dependency checks passed. The static checker still exits 1 on 298 lowercase function declarations or expressions. Installed Chrome toolbar and permission flows remain unverified. No live services were exercised.
+1. Check git status, fetch origin and preserve local edits. Verify that origin/main includes this handoff and both fixes, allowing for a squash merge. If pending, report the branch status and wait for the merge. Do not merge on Charlie's behalf.
+2. Create or resume `feature/phase-4-0-mock-ai` from updated main. Read [setup](README.md), [storage contract](docs/backend-contract.md) and [Phase 3.1 acceptance tests](docs/tasks/phase-3-1.md). Implement only the offline mock workflow below.
+3. Return the feature branch for review with test evidence, screenshots, limitations and next steps. Keep this handoff current and preserve the decision history.
 
-Next, review the branch diff from `98707a4` and the evidence for R31-01 and R31-02. Recommend merging after approval. This branch is unmerged and Phase 4.0 remains planning only.
+## Phase 4.0 · Offline mock AI workflow
 
-## Phase 4.0 · Mock AI workflow after Phase 3.1 merges
+**Goal** — Charlie can preview selected inputs, request an explicitly simulated explanation, compare it with manual work and accept or discard it safely. Use the synthetic Docker lesson for the acceptance journey. Preserve all four manual steps, Markdown export, JSON backup, conflict handling and optional SQLite saves.
 
-Once the fixes are reviewed and merged, start a separate `feature/phase-4-0-mock-ai` branch from updated main. Keep manual drafting available offline. Use synthetic data and a deterministic local mock only. No external calls, credentials, paid services, new permissions, Udemy automation or Notion writes.
+- [ ] **M01 · Input preview.** Let the user opt into specific notes and permitted text/code. Show exactly what the mock will receive. Build a typed allowlist from the selection. Exclude other sessions, draft history, credentials, private URLs and unselected files. Label unsupported images and PDFs clearly. Keep “Create draft” available without the mock.
+- [ ] **M02 · Provider contract.** Implement a deterministic, local TypeScript mock behind an asynchronous provider interface. No backend dependency for generation. Validate output structure and size before display. Return a short summary, explanation and practice prompt grounded in selected text. Label results “Simulated” and research “Pending”. Never invent citations or claim visual analysis.
+- [ ] **M03 · Job lifecycle.** Bind each job to a unique request, active session, inputs, selection and draft revision. Show progress, cancel, timeout and retry. Prevent duplicate submission. Invalidate pending and completed proposals on relevant changes, external storage conflicts, switching lectures, clear or reload. Ignore late results even if the user switches back to the same URL. Check freshness again at acceptance.
+- [ ] **M04 · Draft protection.** Keep suggestions separate from the editable draft. Show a comparison before explicit acceptance. Persist the new draft and recoverable previous text together before changing the active draft. Preserve original content, revision base and history on failure or rejection. Mark accepted changes unsaved to SQLite. Never save to the library automatically.
+- [ ] **M05 · Verification.** Start with synthetic tests. Cover empty selection, excluded inputs, deterministic success, malformed or oversized output, timeout, retry, cancel, double click, draft edits during generation, A → B → A, reset, stale acceptance, failed persistence, rejection and exact undo after reload. Verify the mock sends no network requests, functions with the server stopped and adds no Chrome permissions. Check keyboard access, focus and 280 px layout.
+- [ ] **M06 · Delivery.** Rerun Python, Node, build, offline, recovery and library suites. Record actual versions, commands, screenshots and outstanding checks in [QA](docs/qa-report.md). Update setup and this handoff. Commit focused changes and push only the feature branch when authorized. Report the commit and remaining risks. Stop for review before Phase 4.1.
 
-- Let the user select and preview inputs. Build a typed request from only the selected material. Exclude unrelated drafts, library data, private URLs and secrets. Identify the mock clearly and label research pending.
-- Define a provider interface and validate structured results. Bind each job to a session, input revision and draft revision. Show progress, cancellation and recoverable errors. Discard or isolate late responses after edits, cancellation, reset or lecture changes.
-- Show proposed notes separately. Only explicit acceptance may replace the current draft, with a recoverable backup. Reject, invalid output, timeout or failed backup must preserve manual work. Keep SQLite saves explicit.
-- Test success, rejection, failed persistence, retry, invalid output, cancellation, double submission, editing during generation and switching from lecture A to B. Verify no external traffic. Document results before considering a live provider.
+No real AI providers, API keys, cloud uploads, billing, Udemy automation, web research or Notion writes in Phase 4.0. Use synthetic fixtures throughout testing.
 
 ## Decisions
 

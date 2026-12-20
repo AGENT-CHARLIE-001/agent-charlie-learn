@@ -2,14 +2,17 @@ import asyncio
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
 import httpx
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from app.provider import Provider, MODEL
+from app.provider import Command, Provider, MODEL
 
 RESULT = {"summary": "Docker 🚀", "explanation": "Tokenization हिन्दी", "practice": "Try it"}
 INPUT = {"kind": "note", "text": "Explain tokenization 🚀"}
@@ -43,6 +46,78 @@ class ProviderTests(unittest.TestCase):
 
     def post(self, **changes):
         return self.client.post("/generate", json=self.body | changes)
+
+    def delayed_transport(self):
+        started, stopped = Event(), Event()
+
+        async def delayed(request):
+            self.sent.append(request)
+            if started.is_set():
+                return answer()
+            try:
+                started.set()
+                await asyncio.Event().wait()
+            finally:
+                stopped.set()
+
+        self.config.transport = httpx.MockTransport(delayed)
+        return started, stopped
+
+    def test_explicit_cancel_and_fresh_generation(self):
+        started, stopped = self.delayed_transport()
+        with self.client, ThreadPoolExecutor(max_workers=1) as pool:
+            pending = pool.submit(self.post)
+            self.assertTrue(started.wait(5))
+            ack = self.client.post("/cancel", json={"id": self.body["id"]})
+            self.assertEqual(ack.status_code, 200)
+            self.assertEqual(ack.json(), {"cancelled": True})
+            original = pending.result(timeout=5)
+            self.assertTrue(stopped.is_set())
+            self.assertFalse(self.config.active)
+            self.assertEqual(original.status_code, 499)
+            self.assertEqual(original.json(), {"detail": "Generation cancelled"})
+            fresh = str(uuid4())
+            response = self.post(id=fresh)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json(), RESULT)
+            self.assertEqual(self.post(id=fresh).status_code, 409)
+            self.assertEqual(len(self.sent), 2)
+            self.assertFalse(self.config.active)
+
+    def test_disconnect_cleans_up_transport(self):
+        started, stopped = self.delayed_transport()
+
+        class Disconnected:
+            async def is_disconnected(self):
+                return started.is_set()
+
+        async def run():
+            with self.assertRaises(HTTPException) as caught:
+                await self.config.generate(Command(**self.body), Disconnected())
+            self.assertTrue(stopped.is_set())
+            self.assertFalse(self.config.active)
+            self.assertEqual(caught.exception.status_code, 499)
+            self.assertEqual(caught.exception.detail, "Generation cancelled")
+
+        asyncio.run(run())
+
+    def test_compact_input_byte_limit(self):
+        prefix = json.dumps([INPUT], ensure_ascii=False, separators=(",", ":")).encode()
+        text = INPUT["text"] + "x" * (8192 - len(prefix))
+        self.assertEqual(self.post(inputs=[INPUT | {"text": text}]).status_code, 200)
+        sent = json.loads(self.sent[0].content)["messages"][1]["content"]
+        self.assertEqual(len(sent.encode()), 8192)
+        excess = self.post(id=str(uuid4()), inputs=[INPUT | {"text": text + "x"}])
+        self.assertEqual(excess.status_code, 413)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_generation_body_byte_limit(self):
+        for size, status in [(9000, 200), (9001, 413)]:
+            raw = json.dumps(self.body | {"id": str(uuid4())}).encode().ljust(size)
+            response = self.client.post("/generate", content=raw,
+                                        headers={"Content-Type": "application/json"})
+            self.assertEqual(response.status_code, status)
+        self.assertEqual(len(self.sent), 1)
 
     def test_disabled_missing_and_unauthorized(self):
         for config, code in [(None, 503), (Provider(enabled=True), 503),
@@ -81,7 +156,12 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(len(self.sent), 1)
 
     def test_bad_responses_sanitized(self):
+        body = answer().json()
+        incomplete = body["choices"][0] | {"finish_reason": "length"}
         for reply in [httpx.Response(500, text="canary"), httpx.Response(302),
+                      httpx.Response(200, json=body | {"model": "canary"}),
+                      httpx.Response(200, json=body | {"choices": []}),
+                      httpx.Response(200, json=body | {"choices": [incomplete]}),
                       httpx.Response(200, content=b"x"*33000), answer({"extra": "canary"}),
                       answer(RESULT | {"summary": "\ud800"}), answer(RESULT | {"practice": "🚀"*513})]:
             self.reply = reply

@@ -15,6 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MODEL = "openai/gpt-oss-20b"
 ENDPOINT = "https://api.groq.com/openai/v1/chat/completions"
+# HTTP 499 has no standard reason phrase. Always supply a safe detail.
+CANCELLED_DETAIL = "Generation cancelled"
 LINK = re.compile(r"://|www\.|localhost\b|(?:^|\s)//\S+|@[\w.-]+|\b(?:\d{1,3}\.){3}\d{1,3}[:/]|\.[a-z]{2,}/\S", re.I)
 SENSITIVE = re.compile(r"password|passwd|authorization|bearer|credential|cookie|secret|token(?!ization\b|izer\b)|(?:api|private|access)[_ -]?key|(?:sk-|gsk_|AIza|gh[pousr]_|github_pat_|AKIA)[a-z0-9_-]{8,}", re.I)
 
@@ -146,9 +148,9 @@ class Provider:
                 while not task.done():
                     await asyncio.wait([task], timeout=0.1)
                     if await request.is_disconnected():
-                        raise HTTPException(499)
+                        raise HTTPException(499, detail=CANCELLED_DETAIL)
                 if task.cancelled():
-                    raise HTTPException(499)
+                    raise HTTPException(499, detail=CANCELLED_DETAIL)
                 return task.result()
         except HTTPException:
             raise

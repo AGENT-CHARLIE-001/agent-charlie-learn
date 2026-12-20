@@ -1,3 +1,54 @@
+# Phase 4.0 · Offline mock AI workflow
+
+## R40-01 Unicode persistence
+
+20 December 2026 · Windows · v0.4.0 · reviewed baseline `c9f910a` · correction `4c01693`. The tested extension tree was `dd4b4d68753a2ae088fb0ad52605e21a15730073`. Both builds emitted `index-BE1mL1tk.js` with SHA-256 `5530ACEA79279F423C1A8726DBD285DF79468EF256DACC0B765B5E693739ED98`.
+
+**Before the correction** the two new Node regressions failed. The provider split the rocket emoji after 99 ASCII letters and accepted an unpaired surrogate. In the packaged extension, accepting the suggestion and choosing Save to library returned HTTP 422 for `draft`.
+
+**After the correction** the [browser test](../extension/test-library.mjs) enters 99 copies of `a` followed by 🚀, edits a multilingual manual draft, runs the simulation and accepts the addition. It checks the editor and the original note and draft retrieved via FastAPI from temporary SQLite. After a reload it restores the manual text, including the decomposed accent, trailing spaces and newline, then verifies that SQLite still contains the accepted draft.
+
+| Chrome for Testing | Library suite completion (UTC) | Save | Exact retrieval | Restore |
+| --- | --- | --- | --- | --- |
+| 161.0.8219.4 | 11:33:26 | HTTP 200, v1 | 657 UTF-8 bytes | Passed |
+| 116.0.5845.96 | 11:33:53 | HTTP 200, v1 | 657 UTF-8 bytes | Passed |
+
+- In `backend`, `.venv/Scripts/python.exe -m pip check` and `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` passed with 14 tests.
+- In `extension`, `npm.cmd ls --depth=0`, `npm.cmd test` and `npm.cmd run test:library` passed. Node 24.12.0 ran 15 checks. TypeScript and Vite built for Chrome 116. Offline, recovery with restart, simulation and library suites passed on Chrome 161. For the additional minimum-version library run, Playwright 1.66.1 launched the official Chrome for Testing 116 Win64 executable with `--headless=new` in a temporary profile using the same dist directory.
+- [Node coverage](../extension/test-mock.mjs) includes 48- and 100-grapheme boundaries, joined emoji with skin tone, flags, combining accents, Hindi, Chinese and Arabic. Each response field rejects isolated high and low surrogates and reversed pairs. The existing 1,024 UTF-16 unit limit still applies to each field.
+- The static extension checker returned 1 on 301 lowercase `function(` matches, zero case-sensitive matches and zero worker matches. The existing Lucide and Starlette warnings remain. Installed Chrome toolbar, screen reader and zoom checks were not run. No existing local drafts were migrated.
+
+## Original Phase 4.0 evidence before R40-01
+
+20 December 2026 · Windows · extension 0.4.0 · baseline `510ddc6` · extension Git tree `6ffa743ac7d87d44b10739089d9dc10863200a9c`. Both production builds emitted `index-B-7g1xeg.js`, SHA-256 `8A27748D98A72FE5EE5192296A0571B74979DC1DDADEA99918D7E666198ADF08`. The manifest changed only its version.
+
+## Phase 4.0 verification
+
+| Directory | Command | Observed result |
+| --- | --- | --- |
+| backend | `.venv/Scripts/python.exe -m pip check` and `-m pip freeze` | No broken requirements. Python 3.12.2, FastAPI 0.168.3, Pydantic 2.14.4, uvicorn 0.58.0 and httpx 0.29.0. |
+| backend | `.venv/Scripts/python.exe -m unittest discover -s ../tests -v` | All 14 passed, including feasibility and SQLite regression tests. |
+| extension | `npm.cmd ls --depth=0` and `npm.cmd test` | Dependencies present. Node 24.12.0, TypeScript 7.1.2 and Vite 8.4.4. Production build and 12 Node checks passed. Offline editing, recovery with restart and simulation passed at 09:19:51, 09:20:01 and 09:20:14 UTC. |
+| extension | `npm.cmd run test:library` | Rebuild and real FastAPI/SQLite suite passed at 09:20:32 UTC. Temporary database and server restart included. |
+
+Playwright 1.66.1 loaded the production extension into isolated persistent profiles using headless Chrome for Testing 161.0.8219.4. The extension page was discovered through its worker. Synthetic Docker inputs only. The offline simulation suite ran before launching FastAPI, with the context offline and zero HTTP requests or page errors observed.
+
+- **M01** Nothing selected initially. Keyboard selection and exact JSON matched one note and the Dockerfile. Unselected notes, lecture URL, timestamps stored separately, file names, history, images, PDF contents and flagged items were excluded. The manual Create draft and export path still passed.
+- **M02** The initial test failed on the missing mock module. The implemented provider returned repeatable Docker output. Empty input, malformed types, blank fields, extra fields and oversize fields were rejected. Only three nonempty strings up to 1,024 UTF-16 units each are displayed.
+- **M03** Verified duplicate activation starts one job, cancel, forced timeout, retry, selection and draft changes, clear, reload, a second window and stale acceptance before a storage event. A timer held across SQLite lecture switches A → B → A could not restore a proposal. Unit tests also use a provider that ignores cancellation. The timeout test shortened the eight-second timer to 75 ms in the test page.
+- **M04** Discard and simulated quota failure preserved the original draft, backup and base. Acceptance retained the editing version, left SQLite v1 unchanged and marked the browser draft unsynced. Reload and restore returned exact text including whitespace. Windows textarea display normalizes CRLF to LF. After the initial comparison failed, the test checks stored text exactly and normalizes only the display expectation.
+- **M05–M06** Keyboard activation, focus after discard and acceptance, and 280 px overflow checks passed. The first screenshots showed the sticky export bar obscuring review controls. It now scrolls with the page during review. Screenshots below show the simulation region and accepted editor. Recovery autosave samples for a 1,267,085-byte session measured 8.1 ms median, 10.6 ms p95 and 11.6 ms maximum over 30 inputs.
+
+| Input selection | Proposal comparison | Accepted draft |
+| --- | --- | --- |
+| ![Selected Docker text](phase-4-0/mock-input.png) | ![Review proposed addition](phase-4-0/mock-compare.png) | ![Focused editor with restore and unsaved library status](phase-4-0/mock-accepted.png) |
+
+## Phase 4.0 limitations
+
+The unmodified extension builder checker `py check_extension.py extension/dist` exited 1. Pattern counts were 0, 0, 301, 0 for the production bundle and all zero for the worker. All 301 hits were lowercase `function(` with zero case-sensitive matches. The Lucide directive and Starlette httpx warnings remain.
+
+Common link and credential markers are filtered heuristically. Review selections manually. The mock is template-based and has no visual analysis or research. The existing Chrome storage guard cannot make simultaneous cross-window writes atomic. Installed Chrome toolbar, permissions, minimum Chrome 116, screen reader and browser zoom were not tested. No live provider, Udemy, research or publishing integration was exercised.
+
 # Phase 3.1 · Reliability and recovery
 
 20 December 2026 IST · Windows · v0.3.1 · [review baseline](reviews/phase-3-review.md) · [checklist](tasks/phase-3-1.md). Synthetic Docker fixtures, temporary browser profiles and a temporary SQLite file only. The manifest diff changes only the version. No provider, course access, cloud sync or Notion calls.

@@ -1,6 +1,6 @@
 # Agent Charlie — Learn
 
-Charlie is a Chrome side panel for collecting lecture notes and exporting editable Markdown. It works offline and can save multiple lecture snapshots to a local FastAPI and SQLite library. AI, automated research and Notion publishing are future work. See [AGENTS.md](AGENTS.md) for the current handoff.
+Charlie is a Chrome side panel for collecting lecture notes and exporting editable Markdown. It works offline and can save multiple lecture snapshots to a local FastAPI and SQLite library. An optional local simulation lets you practice reviewing suggestions. Live AI, automated research and Notion publishing are future work. See [AGENTS.md](AGENTS.md) for the current handoff.
 
 ## Run on Windows
 
@@ -19,6 +19,15 @@ npm.cmd run build
 5. Create a draft, edit it and export Markdown. Going back to change inputs preserves the draft. **Inputs changed** warns that it may still include removed files or omit edits. Choose **Review changes** to inspect current inputs before rebuilding. Confirming a rebuild keeps one previous draft in Chrome. **Restore previous draft** swaps the texts after confirmation. Changed inputs still need review. Opening another lecture or clearing the session removes this backup.
 
 One session is shared across tabs. Text, notes and image previews autosave in the extension's local storage in this browser profile. PDF selection stores only the name and size. Export includes code and text, with filename references for images and PDFs. Keep original files. Export before clearing a session, switching to a new lecture or uninstalling. Use only permitted material and avoid secrets in URLs or attachments.
+
+## Try the offline simulation
+
+1. Follow the Docker example above. Add a note such as `EXPOSE 8000 alone left the host browser disconnected.` Create a draft and wait for **Saved in Chrome**. The backend can stay stopped.
+2. On **Your draft**, choose **Simulate explanation**. Select the note and Dockerfile. Inspect **Exact mock input** before running. Only selected text and its kind enter the mock. Images and PDFs are unsupported. Common link and credential patterns disable an entire item. This filter can miss sensitive text or block harmless examples. Review your selections and never include secrets.
+3. Choose **Run simulation**. A local template recognizes Docker EXPOSE examples and otherwise offers study prompts using excerpts. Nothing is uploaded. You can cancel and retry. Requests time out after eight seconds. Editing the draft, leaving the step, changing sessions or reloading closes the review. Changing the selection cancels a running request.
+4. Compare the proposed addition with your draft. **Discard suggestion** leaves the draft and backup alone. **Accept addition** appends the simulated section and makes the exact prior draft your one browser backup. **Restore previous draft** works after reload. Existing manual sections remain intact, including any pending research placeholders. Use **Library** separately to update SQLite.
+
+If the action is missing, resolve any storage warning and review changed inputs before rebuilding. The mock requires a current, nonempty draft.
 
 ## Recover your work
 

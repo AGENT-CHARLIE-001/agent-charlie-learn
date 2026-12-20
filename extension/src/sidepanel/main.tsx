@@ -1,6 +1,7 @@
 import { Component, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Library } from '../components/Library'
+import { MockReview } from '../components/MockReview'
 import { CodePreview, ImagePreview } from '../components/Preview'
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   LockKeyhole,
   Paperclip,
   Plus,
+  Sparkles,
   X,
 } from 'lucide-react'
 import {
@@ -47,6 +49,10 @@ function Panel({ initial }: { initial: Session }) {
   const [error, warn] = useState('')
   const [saved, mark] = useState(true)
   const [stale, conflict] = useState(false)
+  const [review, setReview] = useState<Session | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const revision = useRef(initial)
   const changed = useRef(false)
   useEffect(() => {
     function onStorage(event: StorageEvent) {
@@ -74,11 +80,40 @@ function Panel({ initial }: { initial: Session }) {
     } catch {
       mark(false)
       if (requireBackup) {
-        warn('Could not store the backup. Your draft is unchanged. Download it before trying again.')
+        warn(
+          'Could not store the backup. Your draft is unchanged. Download it before trying again.',
+        )
         return
       }
     }
+    revision.current = next
+    setReview(null)
     set(next)
+  }
+
+  function accept(draft: string) {
+    if (changed.current || revision.current !== s || review !== s) return
+    // A storage event may still be queued when the user presses Accept.
+    try {
+      if (JSON.stringify(restore()) !== JSON.stringify(s)) {
+        changed.current = true
+        conflict(true)
+        return
+      }
+    } catch {
+      changed.current = true
+      conflict(true)
+      return
+    }
+    commit({ ...s, draft, previous: { draft: s.draft, outdated: s.outdated }, dirty: true }, true)
+    requestAnimationFrame(() => {
+      const area = editor.current
+      if (area && revision.current.draft === draft) {
+        area.focus()
+        area.setSelectionRange(draft.length, draft.length)
+        area.scrollTop = area.scrollHeight
+      }
+    })
   }
 
   function update(patch: Partial<ReturnType<typeof freshSession>>) {
@@ -106,7 +141,8 @@ function Panel({ initial }: { initial: Session }) {
   }
 
   function proceed() {
-    if (step === 0 && fields.some(([key]) => !s[key].trim())) return warn('Complete all four fields.')
+    if (step === 0 && fields.some(([key]) => !s[key].trim()))
+      return warn('Complete all four fields.')
     if (step === 0) {
       try {
         validateUrl(s.url)
@@ -118,7 +154,8 @@ function Panel({ initial }: { initial: Session }) {
     }
     if (
       step === 1 &&
-      (s.notes.length > limits.notes || s.notes.some((n) => Array.from(n.body).length > limits.body))
+      (s.notes.length > limits.notes ||
+        s.notes.some((n) => Array.from(n.body).length > limits.body))
     )
       return warn('Use up to 500 notes with 20,000 characters each.')
     if (step === 1 && s.notes.some((n) => n.time && !n.body.trim()))
@@ -298,8 +335,8 @@ function Panel({ initial }: { initial: Session }) {
                 />
               </label>
               <p>
-                Permitted files only · 6 files, 1 MB total. Text and code up to 64 KB each. Images and
-                PDFs export as filenames.
+                Permitted files only · 6 files, 1 MB total. Text and code up to 64 KB each. Images
+                and PDFs export as filenames.
               </p>
             </>
           )}
@@ -336,9 +373,34 @@ function Panel({ initial }: { initial: Session }) {
             ))}
           {step === 2 && (
             <p>
-              Only your notes and text files go into the draft in full. No AI or web research runs here.
+              Only your notes and text files go into the draft in full. No AI or web research runs
+              here.
             </p>
           )}
+          {step === 3 &&
+            !stale &&
+            saved &&
+            !s.outdated &&
+            (review === s ? (
+              <MockReview
+                session={s}
+                accept={accept}
+                close={() => {
+                  setReview(null)
+                  requestAnimationFrame(() => trigger.current?.focus())
+                }}
+              />
+            ) : (
+              <button
+                type="button"
+                className="simulate"
+                ref={trigger}
+                disabled={!s.draft.trim()}
+                onClick={() => setReview(s)}
+              >
+                <Sparkles /> Simulate explanation
+              </button>
+            ))}
           {step === 3 && (
             <label>
               Draft{' '}
@@ -346,6 +408,7 @@ function Panel({ initial }: { initial: Session }) {
                 Editing
               </span>
               <textarea
+                ref={editor}
                 className="editor"
                 value={s.draft}
                 onChange={(e) => update({ draft: e.target.value })}
@@ -373,14 +436,18 @@ function Panel({ initial }: { initial: Session }) {
               <p>{error || 'Keep this panel open. Retry or download your work now.'}</p>
               <div className="flex flex-wrap justify-between">
                 <button onClick={() => commit(s)}>Retry save</button>
-                <button onClick={() => download(recoveryJSON(s), true)}>Download recovery JSON</button>
+                <button onClick={() => download(recoveryJSON(s), true)}>
+                  Download recovery JSON
+                </button>
               </div>
             </div>
           )}
           {saved && error && <p role="alert">{error}</p>}
-          {step === 3 && s.draft.length > limits.draft && Array.from(s.draft).length > limits.draft && (
-            <p role="alert">Shorten the draft to 1,500,000 characters before saving to SQLite.</p>
-          )}
+          {step === 3 &&
+            s.draft.length > limits.draft &&
+            Array.from(s.draft).length > limits.draft && (
+              <p role="alert">Shorten the draft to 1,500,000 characters before saving to SQLite.</p>
+            )}
           {s.outdated && s.draft && (
             <div className="warning" role="status">
               <strong>Inputs changed</strong>
@@ -392,7 +459,11 @@ function Panel({ initial }: { initial: Session }) {
               )}
             </div>
           )}
-          <button form="session" className="primary" disabled={busy || (step === 3 && !s.draft.trim())}>
+          <button
+            form="session"
+            className="primary"
+            disabled={busy || (step === 3 && !s.draft.trim())}
+          >
             {['Start session', 'Preview inputs', 'Create draft', 'Export Markdown'][step]}
             {step === 3 ? <Download /> : <ArrowRight />}
           </button>
@@ -471,7 +542,9 @@ function DamagedSession() {
         {error || 'Chrome could not read the active session. Your SQLite library is separate.'}
       </p>
       <section>
-        <p>Download the original data before resetting. The file may need repair. Keep it private.</p>
+        <p>
+          Download the original data before resetting. The file may need repair. Keep it private.
+        </p>
         {original !== null && (
           <button onClick={() => download(original, true)}>Download recovery JSON</button>
         )}

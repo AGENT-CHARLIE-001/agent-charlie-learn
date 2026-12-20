@@ -23,6 +23,8 @@ The original URL is the unique key. For example, `https://example.invalid/lectur
 
 ## Revisions and recovery
 
+Phase 4.0 adds no endpoints or schema changes. Simulation requests, selections and pending suggestions live only in the panel. Acceptance writes the Markdown and previous draft together in Chrome, retains the editing base and marks the draft unsaved to SQLite. An explicit library save sends the accepted Markdown as part of the existing snapshot.
+
 Upgrade the browser and server together. The expanded open response carries the editing base. Keep it through browser reloads and list refreshes. Only the session snapshot goes into SQLite. Browser recovery state and previous drafts stay in the browser.
 
 An identical create returns the existing summary. Replacing different content needs confirmation and the original ID and version checked inside the write transaction. A replacement retry with identical content returns the same summary for the specified version or its immediate successor. Other mismatches, including a removed and recreated record with a different ID, return 409. A delete also requires a matching ID and version.
